@@ -1,0 +1,12 @@
+{
+ "name": "nota-a-nota",
+ "version": "0.1.0",
+ "private": true,
+ "type": "module",
+ "description": "Leitura de notas fiscais na reforma tributária: item a item, de 2026 a 2033.",
+ "scripts": {
+  "test": "node --test testes/testes.mjs",
+  "atualizar-base": "node scripts/atualizar-base.mjs",
+  "servir": "python3 -m http.server 8080"
+ }
+}

@@ -1,0 +1,44 @@
+{
+ "anos": [
+  2026,
+  2027,
+  2028,
+  2029,
+  2030,
+  2031,
+  2032,
+  2033
+ ],
+ "cbsReferencia": {
+  "valor": 11.3,
+  "situacao": "Calculada pelo TCU (Acórdão 2933/2026) e publicada na calculadora da Receita. O Senado ainda precisa fixá-la por resolução (prazo: 15/12/2026).",
+  "conferidoEm": "2026-12-03"
+ },
+ "ibsCheio": {
+  "valor": 15.2,
+  "situacao": "Hipótese de trabalho: ainda não existe alíquota de referência do IBS para 2029 em diante. O padrão fecha a soma CBS + IBS em 26,5% em 2033. Ajuste o cenário na tela de resultado."
+ },
+ "teste2026": {
+  "cbs": 0.9,
+  "ibs": 0.1
+ },
+ "ibsTeste2027_2028": 0.1,
+ "reducaoCbs2027_2028": 0.1,
+ "fatorIcmsIss": {
+  "2026": 1,
+  "2027": 1,
+  "2028": 1,
+  "2029": 0.9,
+  "2030": 0.8,
+  "2031": 0.7,
+  "2032": 0.6,
+  "2033": 0
+ },
+ "fracaoIbs": {
+  "2029": 0.1,
+  "2030": 0.2,
+  "2031": 0.3,
+  "2032": 0.4,
+  "2033": 1
+ }
+}

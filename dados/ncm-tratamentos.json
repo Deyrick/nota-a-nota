@@ -1,0 +1,1328 @@
+{
+ "fonte": "Anexos e artigos da Lei Complementar 214/2025, texto consolidado com a LC 227/2026",
+ "conferidoEm": "2026-12-03",
+ "aviso": "A correspondência é feita pelo início do código NCM, como no texto da lei. Ela indica um caminho; descrição do produto, exceções e condições precisam ser conferidas por quem assina a análise.",
+ "regras": [
+  {
+   "anexo": "I",
+   "item": 1,
+   "produto": "Arroz",
+   "classe": "200003",
+   "ncm": [
+    "100620",
+    "100630",
+    "10064000"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 2,
+   "produto": "Leite fluido para consumo direto",
+   "classe": "200003",
+   "ncm": [
+    "04011010",
+    "04011090",
+    "04012010",
+    "04012090",
+    "04014010",
+    "04015010"
+   ],
+   "condicao": "Leite pasteurizado ou industrializado para consumo direto, nos termos do anexo."
+  },
+  {
+   "anexo": "I",
+   "item": 3,
+   "produto": "Leite em pó",
+   "classe": "200003",
+   "ncm": [
+    "04021010",
+    "04021090",
+    "04022110",
+    "04022120",
+    "04022910",
+    "04022920"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 4,
+   "produto": "Fórmulas infantis",
+   "classe": "200003",
+   "ncm": [
+    "19011010",
+    "19011090",
+    "21069090"
+   ],
+   "condicao": "Só fórmulas infantis definidas em legislação específica."
+  },
+  {
+   "anexo": "I",
+   "item": 5,
+   "produto": "Manteiga",
+   "classe": "200003",
+   "ncm": [
+    "04051000"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 6,
+   "produto": "Margarina",
+   "classe": "200003",
+   "ncm": [
+    "15171000"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 7,
+   "produto": "Feijões",
+   "classe": "200003",
+   "ncm": [
+    "07133319",
+    "07133329",
+    "07133399",
+    "07133590"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 8,
+   "produto": "Café",
+   "classe": "200003",
+   "ncm": [
+    "0901",
+    "21011"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 9,
+   "produto": "Óleo de babaçu",
+   "classe": "200003",
+   "ncm": [
+    "15132120"
+   ],
+   "condicao": "Para uso alimentar, nos termos do anexo."
+  },
+  {
+   "anexo": "I",
+   "item": 10,
+   "produto": "Farinha de mandioca e tapioca",
+   "classe": "200003",
+   "ncm": [
+    "11062000",
+    "19030000"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 11,
+   "produto": "Farinha, grumos e sêmolas de milho",
+   "classe": "200003",
+   "ncm": [
+    "11022000",
+    "11031300"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 12,
+   "produto": "Grãos de milho",
+   "classe": "200003",
+   "ncm": [
+    "11041900",
+    "11042300"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 13,
+   "produto": "Farinha de trigo",
+   "classe": "200003",
+   "ncm": [
+    "11010010"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 14,
+   "produto": "Açúcar",
+   "classe": "200003",
+   "ncm": [
+    "17011400",
+    "17019900"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 15,
+   "produto": "Massas alimentícias",
+   "classe": "200003",
+   "ncm": [
+    "19021"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 16,
+   "produto": "Pão francês e pré-mistura ou massa para pão francês",
+   "classe": "200003",
+   "ncm": [
+    "19059090",
+    "19012010",
+    "19012090"
+   ],
+   "condicao": "Só o pão do tipo comum (francês) e sua pré-mistura ou massa; os códigos também abrigam outros produtos."
+  },
+  {
+   "anexo": "I",
+   "item": 17,
+   "produto": "Grãos de aveia",
+   "classe": "200003",
+   "ncm": [
+    "11041200",
+    "11042200"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 18,
+   "produto": "Farinha de aveia",
+   "classe": "200003",
+   "ncm": [
+    "11029000"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 19,
+   "produto": "Carnes bovina, suína, ovina, caprina e de aves",
+   "classe": "200003",
+   "ncm": [
+    "0201",
+    "0202",
+    "02061000",
+    "02062",
+    "02102000",
+    "0203",
+    "02063000",
+    "02064",
+    "020910",
+    "02101",
+    "0204",
+    "02109920",
+    "02109990",
+    "02068000",
+    "02069000",
+    "0207",
+    "02099000",
+    "0210991"
+   ],
+   "exceto": [
+    "02074300",
+    "02075300"
+   ],
+   "condicao": "Exceto foie gras. Em 0210.99.90 e miudezas, só carne caprina/ovina, nos termos do anexo."
+  },
+  {
+   "anexo": "I",
+   "item": 20,
+   "produto": "Peixes e carnes de peixes",
+   "classe": "200003",
+   "ncm": [
+    "0302",
+    "0303",
+    "0304"
+   ],
+   "exceto": [
+    "03021",
+    "03023",
+    "03025100",
+    "03025200",
+    "03025300",
+    "03029",
+    "03031",
+    "03034",
+    "03036300",
+    "03036400",
+    "03036500",
+    "03039"
+   ],
+   "condicao": "Exceto salmonídeos, atuns, bacalhaus, hadoque, saithe e ovas; em 03.04 a exclusão é pela espécie."
+  },
+  {
+   "anexo": "I",
+   "item": 21,
+   "produto": "Queijos (muçarela, minas, prato, coalho, ricota, requeijão, provolone, parmesão, fresco, do reino)",
+   "classe": "200003",
+   "ncm": [
+    "04061010",
+    "04061090",
+    "04062000",
+    "04069010",
+    "04069020",
+    "04069030"
+   ],
+   "condicao": "Só os tipos de queijo nomeados no anexo."
+  },
+  {
+   "anexo": "I",
+   "item": 22,
+   "produto": "Sal iodado",
+   "classe": "200003",
+   "ncm": [
+    "25010020",
+    "25010090"
+   ],
+   "condicao": "Sal de mesa iodado para alimentação humana."
+  },
+  {
+   "anexo": "I",
+   "item": 23,
+   "produto": "Mate",
+   "classe": "200003",
+   "ncm": [
+    "0903"
+   ]
+  },
+  {
+   "anexo": "I",
+   "item": 24,
+   "produto": "Farinha hipoproteica (erros inatos do metabolismo)",
+   "classe": "200003",
+   "ncm": [
+    "19019090"
+   ],
+   "condicao": "Só o produto com baixo teor de proteína destinado a pessoas com aminoacidopatias e condições listadas."
+  },
+  {
+   "anexo": "I",
+   "item": 25,
+   "produto": "Massa hipoproteica (erros inatos do metabolismo)",
+   "classe": "200003",
+   "ncm": [
+    "19021900"
+   ],
+   "condicao": "Só o produto com baixo teor de proteína destinado a pessoas com aminoacidopatias e condições listadas."
+  },
+  {
+   "anexo": "I",
+   "item": 26,
+   "produto": "Fórmulas dietoterápicas para erros inatos do metabolismo",
+   "classe": "200003",
+   "ncm": [
+    "21069090"
+   ],
+   "condicao": "Só fórmulas dietoterápicas para erros inatos do metabolismo."
+  },
+  {
+   "anexo": "XV",
+   "item": 1,
+   "produto": "Ovos",
+   "classe": "200014",
+   "ncm": [
+    "04072"
+   ]
+  },
+  {
+   "anexo": "XV",
+   "item": 2,
+   "produto": "Produtos hortícolas",
+   "classe": "200014",
+   "ncm": [
+    "0701",
+    "0702",
+    "0703",
+    "0704",
+    "0705",
+    "0706",
+    "0707",
+    "0708",
+    "0709",
+    "0710"
+   ],
+   "exceto": [
+    "07095",
+    "07108000"
+   ],
+   "condicao": "Exceto cogumelos e trufas."
+  },
+  {
+   "anexo": "XV",
+   "item": 3,
+   "produto": "Frutas frescas, refrigeradas ou congeladas",
+   "classe": "200014",
+   "ncm": [
+    "0803",
+    "0804",
+    "0805",
+    "0806",
+    "0807",
+    "0808",
+    "0809",
+    "0810",
+    "0811"
+   ],
+   "condicao": "Sem adição de açúcar ou outros edulcorantes."
+  },
+  {
+   "anexo": "XV",
+   "item": 4,
+   "produto": "Plantas e produtos de floricultura",
+   "classe": "200014",
+   "ncm": [
+    "06"
+   ],
+   "condicao": "Cultivados para fins alimentares, ornamentais ou medicinais."
+  },
+  {
+   "anexo": "XV",
+   "item": 5,
+   "produto": "Raízes e tubérculos",
+   "classe": "200014",
+   "ncm": [
+    "0714"
+   ]
+  },
+  {
+   "anexo": "XV",
+   "item": 6,
+   "produto": "Cocos",
+   "classe": "200014",
+   "ncm": [
+    "08011"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 1,
+   "produto": "Crustáceos e moluscos",
+   "classe": "200034",
+   "ncm": [
+    "03061",
+    "03063",
+    "03073100",
+    "03073200",
+    "03074200",
+    "030743",
+    "03075100",
+    "03075200",
+    "03079100",
+    "03079200"
+   ],
+   "exceto": [
+    "030611",
+    "03061500",
+    "03063100",
+    "03063400",
+    "03063910"
+   ],
+   "condicao": "Exceto lagostas e lagostim."
+  },
+  {
+   "anexo": "VII",
+   "item": 2,
+   "produto": "Leite fermentado, bebidas e compostos lácteos",
+   "classe": "200034",
+   "ncm": [
+    "04032000",
+    "04039000",
+    "22029900"
+   ],
+   "condicao": "Em 2202.99.00, só bebidas e compostos lácteos."
+  },
+  {
+   "anexo": "VII",
+   "item": 3,
+   "produto": "Mel natural",
+   "classe": "200034",
+   "ncm": [
+    "04090000"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 4,
+   "produto": "Farinhas de cereais e de outros vegetais",
+   "classe": "200034",
+   "ncm": [
+    "110100",
+    "1102",
+    "1105",
+    "1106",
+    "1208"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 5,
+   "produto": "Grumos e sêmolas de cereais",
+   "classe": "200034",
+   "ncm": [
+    "11031100",
+    "11031900"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 6,
+   "produto": "Grãos de cereais trabalhados",
+   "classe": "200034",
+   "ncm": [
+    "11041",
+    "11042"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 7,
+   "produto": "Amido de milho",
+   "classe": "200034",
+   "ncm": [
+    "11081200"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 8,
+   "produto": "Óleos vegetais para alimentação",
+   "classe": "200034",
+   "ncm": [
+    "150790",
+    "1508",
+    "1511",
+    "1512",
+    "1513",
+    "1514",
+    "1515"
+   ],
+   "condicao": "Óleos destinados ao consumo como alimento."
+  },
+  {
+   "anexo": "VII",
+   "item": 9,
+   "produto": "Massas alimentícias recheadas e outras",
+   "classe": "200034",
+   "ncm": [
+    "19022000",
+    "19023000"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 10,
+   "produto": "Sucos naturais de frutas ou de hortícolas",
+   "classe": "200034",
+   "ncm": [
+    "2009"
+   ],
+   "condicao": "Sem adição de açúcar, edulcorantes ou conservantes."
+  },
+  {
+   "anexo": "VII",
+   "item": 11,
+   "produto": "Polpas de frutas ou de hortícolas",
+   "classe": "200034",
+   "ncm": [
+    "2008"
+   ],
+   "condicao": "Sem adição de açúcar, edulcorantes ou conservantes."
+  },
+  {
+   "anexo": "VII",
+   "item": 12,
+   "produto": "Pão de forma",
+   "classe": "200034",
+   "ncm": [
+    "19059010"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 13,
+   "produto": "Extrato de tomate",
+   "classe": "200034",
+   "ncm": [
+    "20029000"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 14,
+   "produto": "Frutas, hortícolas e outros vegetais",
+   "classe": "200034",
+   "ncm": [
+    "07",
+    "08"
+   ],
+   "exceto": [
+    "0711",
+    "0812",
+    "08140000"
+   ],
+   "condicao": "Sem adição de açúcar; exceto frutas de casca rija não regionais e produtos dos Anexos I e XV."
+  },
+  {
+   "anexo": "VII",
+   "item": 15,
+   "produto": "Cereais e sementes e frutos oleaginosos",
+   "classe": "200034",
+   "ncm": [
+    "10",
+    "12"
+   ]
+  },
+  {
+   "anexo": "VII",
+   "item": 16,
+   "produto": "Hortícolas pré-cozidos ou cozidos",
+   "classe": "200034",
+   "ncm": [
+    "2004",
+    "2005",
+    "20021000"
+   ],
+   "condicao": "Sem sal ou outros produtos adicionados, nos termos do anexo."
+  },
+  {
+   "anexo": "VII",
+   "item": 17,
+   "produto": "Frutas de casca rija regionais, amendoins e sementes",
+   "classe": "200034",
+   "ncm": [
+    "20081"
+   ],
+   "condicao": "Torrados ou cozidos, sem sal, nos termos do anexo."
+  },
+  {
+   "anexo": "VIII",
+   "item": 1,
+   "produto": "Sabões de toucador",
+   "classe": "200035",
+   "ncm": [
+    "34011190"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 2,
+   "produto": "Dentifrícios",
+   "classe": "200035",
+   "ncm": [
+    "33061000"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 3,
+   "produto": "Escovas de dentes",
+   "classe": "200035",
+   "ncm": [
+    "96032100"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 4,
+   "produto": "Papel higiênico",
+   "classe": "200035",
+   "ncm": [
+    "48181000"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 5,
+   "produto": "Água sanitária",
+   "classe": "200035",
+   "ncm": [
+    "38089419"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 6,
+   "produto": "Sabões em barra",
+   "classe": "200035",
+   "ncm": [
+    "34011900"
+   ]
+  },
+  {
+   "anexo": "VIII",
+   "item": 7,
+   "produto": "Fraldas e artigos higiênicos semelhantes",
+   "classe": "200035",
+   "ncm": [
+    "96190000"
+   ]
+  },
+  {
+   "anexo": "art. 147",
+   "item": null,
+   "produto": "Tampões e absorventes higiênicos, calcinhas absorventes e coletores menstruais",
+   "classe": "200013",
+   "ncm": [
+    "96190000"
+   ],
+   "condicao": "Só tampões, absorventes, calcinhas absorventes e coletores menstruais; fraldas ficam no Anexo VIII."
+  },
+  {
+   "anexo": "art. 133",
+   "item": null,
+   "produto": "Medicamentos registrados na Anvisa ou manipulados",
+   "classe": "200032",
+   "ncm": [
+    "3003",
+    "3004"
+   ],
+   "condicao": "Exige registro na Anvisa ou produção por farmácia de manipulação."
+  },
+  {
+   "anexo": "art. 146",
+   "item": null,
+   "produto": "Medicamentos com alíquota zero",
+   "classe": "200009",
+   "ncm": [
+    "3003",
+    "3004"
+   ],
+   "condicao": "Só os medicamentos das linhas de cuidado definidas na lei e na regulamentação (o Anexo XIV foi revogado pela LC 227/2026)."
+  },
+  {
+   "anexo": "art. 146",
+   "item": null,
+   "produto": "Soros e vacinas",
+   "classe": "200053",
+   "ncm": [
+    "300212",
+    "300213",
+    "300214",
+    "300215",
+    "300241",
+    "300242"
+   ],
+   "condicao": "Medicamentos registrados na Anvisa classificados como soros ou vacinas."
+  },
+  {
+   "anexo": "VI",
+   "item": null,
+   "produto": "Composições para nutrição enteral/parenteral e fórmulas para erros inatos do metabolismo",
+   "classe": "200033",
+   "ncm": [
+    "21069090",
+    "22029900"
+   ],
+   "condicao": "O anexo lista substâncias e fórmulas específicas; confira o produto."
+  },
+  {
+   "anexo": "XII",
+   "item": 1,
+   "produto": "Eletrocardiógrafos e aparelhos de eletrodiagnóstico",
+   "classe": "200004",
+   "ncm": [
+    "90181100",
+    "90181980"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 2,
+   "produto": "Aparelhos de raios ultravioleta ou infravermelhos",
+   "classe": "200004",
+   "ncm": [
+    "901820"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 3,
+   "produto": "Artigos e aparelhos ortopédicos",
+   "classe": "200004",
+   "ncm": [
+    "90211010"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 4,
+   "produto": "Artigos e aparelhos para fraturas",
+   "classe": "200004",
+   "ncm": [
+    "90211020"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 5,
+   "produto": "Artigos e aparelhos de prótese",
+   "classe": "200004",
+   "ncm": [
+    "90213"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 6,
+   "produto": "Tomógrafo computadorizado",
+   "classe": "200004",
+   "ncm": [
+    "90221200"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 7,
+   "produto": "Aparelhos de raios X",
+   "classe": "200004",
+   "ncm": [
+    "902213",
+    "902214",
+    "902219"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 8,
+   "produto": "Aparelhos de radiocobalto, gamaterapia e radiações ionizantes",
+   "classe": "200004",
+   "ncm": [
+    "90222110",
+    "90222120",
+    "90222190"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 9,
+   "produto": "Aparelho de crioterapia",
+   "classe": "200004",
+   "ncm": [
+    "90189099"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 12,
+   "produto": "Densímetros, termômetros e semelhantes",
+   "classe": "200004",
+   "ncm": [
+    "9025"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 13,
+   "produto": "Respirador",
+   "classe": "200004",
+   "ncm": [
+    "90192040"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 15,
+   "produto": "Bomba de infusão",
+   "classe": "200004",
+   "ncm": [
+    "90189010"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 16,
+   "produto": "Ressonância magnética",
+   "classe": "200004",
+   "ncm": [
+    "90181300"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "XII",
+   "item": 17,
+   "produto": "Aparelhos de ultrassom",
+   "classe": "200004",
+   "ncm": [
+    "901812"
+   ],
+   "condicao": "O anexo descreve o equipamento; confira se o produto é o descrito."
+  },
+  {
+   "anexo": "IV",
+   "item": null,
+   "produto": "Dispositivos médicos",
+   "classe": "200030",
+   "ncm": [
+    "39269030",
+    "90189099",
+    "37011010",
+    "30064020",
+    "30049099",
+    "39269040",
+    "391740",
+    "90189010",
+    "90219019",
+    "90219080",
+    "90219091",
+    "37021020",
+    "37021010",
+    "84212990",
+    "300610",
+    "90189040",
+    "84212911",
+    "90215000",
+    "37011029",
+    "30059090",
+    "28444390",
+    "90219012",
+    "84798999",
+    "90212900",
+    "90211010",
+    "90211020",
+    "90219011",
+    "30021221",
+    "30021222",
+    "30021223",
+    "30021229",
+    "38221",
+    "30063021",
+    "30064012",
+    "30067000",
+    "30069110",
+    "30069190",
+    "39269050",
+    "40151",
+    "901831",
+    "901832",
+    "90183910",
+    "9018392",
+    "90183930",
+    "9018399",
+    "9018491",
+    "90184920",
+    "90189095",
+    "940290",
+    "90182010",
+    "90189021",
+    "84198110",
+    "90185090",
+    "38210000",
+    "84198999",
+    "84199040",
+    "84798912",
+    "90272012",
+    "90272021",
+    "90272029",
+    "902730",
+    "90275020",
+    "90275050",
+    "90275090",
+    "90278999",
+    "90278100",
+    "90279010",
+    "9027909",
+    "40141000",
+    "38249989",
+    "90219099"
+   ],
+   "condicao": "O anexo lista 105 produtos específicos; vários códigos NCM abrigam também itens fora da lista. Confira o produto."
+  },
+  {
+   "anexo": "XIII",
+   "item": 1,
+   "produto": "Barra de apoio para pessoa com deficiência",
+   "classe": "200007",
+   "ncm": [
+    "83024100"
+   ],
+   "condicao": "Só barras de apoio para pessoas com deficiência."
+  },
+  {
+   "anexo": "XIII",
+   "item": 2,
+   "produto": "Cadeiras de rodas e outros veículos para pessoas com deficiência",
+   "classe": "200007",
+   "ncm": [
+    "87131000",
+    "87139000"
+   ]
+  },
+  {
+   "anexo": "XIII",
+   "item": 3,
+   "produto": "Partes e acessórios de cadeiras de rodas",
+   "classe": "200007",
+   "ncm": [
+    "87142000"
+   ]
+  },
+  {
+   "anexo": "XIII",
+   "item": 4,
+   "produto": "Aparelhos para facilitar a audição",
+   "classe": "200007",
+   "ncm": [
+    "90214000"
+   ]
+  },
+  {
+   "anexo": "XIII",
+   "item": 5,
+   "produto": "Partes e acessórios de aparelhos auditivos",
+   "classe": "200007",
+   "ncm": [
+    "90219092"
+   ]
+  },
+  {
+   "anexo": "XIII",
+   "item": 6,
+   "produto": "Implantes cocleares",
+   "classe": "200007",
+   "ncm": [
+    "90219019"
+   ],
+   "condicao": "Só implantes cocleares."
+  },
+  {
+   "anexo": "V",
+   "item": null,
+   "produto": "Dispositivos de acessibilidade (adaptações veiculares, produtos para deficiência visual e auditiva)",
+   "classe": "200031",
+   "ncm": [
+    "87089910",
+    "87082999",
+    "84289090",
+    "84253110",
+    "66020000",
+    "91021110",
+    "91021190",
+    "91029100",
+    "90251990",
+    "84701000",
+    "84702900",
+    "85437099",
+    "90172000",
+    "84716090",
+    "84729099",
+    "84433222",
+    "84718000",
+    "85171",
+    "91031000",
+    "91051100",
+    "84716053"
+   ],
+   "condicao": "O anexo lista produtos específicos para pessoas com deficiência; os códigos NCM são genéricos. Confira o produto."
+  },
+  {
+   "anexo": "IX",
+   "item": 1,
+   "produto": "Biofertilizantes",
+   "classe": "200038",
+   "ncm": [
+    "31010000"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 2,
+   "produto": "Fertilizantes",
+   "classe": "200038",
+   "ncm": [
+    "31",
+    "38249977",
+    "38249979",
+    "38249989"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 3,
+   "produto": "Corretivos de solo, remineralizadores e substratos",
+   "classe": "200038",
+   "ncm": [
+    "25"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 4,
+   "produto": "Inoculantes, meios de cultura e microrganismos",
+   "classe": "200038",
+   "ncm": [
+    "300249",
+    "30029000",
+    "38210000"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 5,
+   "produto": "Bioestimulantes e bioinsumos fitossanitários",
+   "classe": "200038",
+   "ncm": [
+    "3824",
+    "38070000",
+    "1211",
+    "3808"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 6,
+   "produto": "Defensivos agropecuários",
+   "classe": "200038",
+   "ncm": [
+    "3808",
+    "38249989"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 11,
+   "produto": "Mudas e materiais propagativos",
+   "classe": "200038",
+   "ncm": [
+    "0601",
+    "0602"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 12,
+   "produto": "Vacinas, soros e medicamentos veterinários",
+   "classe": "200038",
+   "ncm": [
+    "300212",
+    "300215",
+    "300242",
+    "30029000",
+    "3004"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 13,
+   "produto": "Aves de um dia",
+   "classe": "200038",
+   "ncm": [
+    "01051"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 14,
+   "produto": "Embriões e sêmen",
+   "classe": "200038",
+   "ncm": [
+    "05111000",
+    "05119"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 15,
+   "produto": "Reprodutores de raça pura",
+   "classe": "200038",
+   "ncm": [
+    "0102",
+    "0103",
+    "0104"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 16,
+   "produto": "Ovos fertilizados",
+   "classe": "200038",
+   "ncm": [
+    "04071"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 17,
+   "produto": "Girinos e alevinos",
+   "classe": "200038",
+   "ncm": [
+    "01069000"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 18,
+   "produto": "Rações, concentrados, suplementos e premix",
+   "classe": "200038",
+   "ncm": [
+    "230990"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 20,
+   "produto": "Farelos e tortas para alimentação animal",
+   "classe": "200038",
+   "ncm": [
+    "2301",
+    "2302",
+    "2303",
+    "230400",
+    "23050000",
+    "2306",
+    "23080000"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  },
+  {
+   "anexo": "IX",
+   "item": 35,
+   "produto": "Vinhaça",
+   "classe": "200038",
+   "ncm": [
+    "23033000",
+    "23032000"
+   ],
+   "condicao": "Vale para o insumo destinado à produção agropecuária ou aquícola, nas condições do art. 138 e do anexo."
+  }
+ ],
+ "impostoSeletivo": [
+  {
+   "grupo": "Veículos",
+   "ncm": [
+    "8703",
+    "870421",
+    "870431",
+    "87044100",
+    "87045100",
+    "87046000",
+    "87049000"
+   ],
+   "nota": "Exceto caminhões e veículos de uso operacional das Forças Armadas e da segurança pública."
+  },
+  {
+   "grupo": "Aeronaves e embarcações",
+   "ncm": [
+    "8802",
+    "8903"
+   ],
+   "exceto": [
+    "88026000"
+   ]
+  },
+  {
+   "grupo": "Produtos fumígenos",
+   "ncm": [
+    "2401",
+    "2402",
+    "2403",
+    "2404"
+   ]
+  },
+  {
+   "grupo": "Bebidas alcoólicas",
+   "ncm": [
+    "2203",
+    "2204",
+    "2205",
+    "2206",
+    "2208"
+   ]
+  },
+  {
+   "grupo": "Bebidas açucaradas",
+   "ncm": [
+    "22021000"
+   ]
+  },
+  {
+   "grupo": "Bens minerais",
+   "ncm": [
+    "2601",
+    "27090010",
+    "27111100",
+    "27112100"
+   ]
+  }
+ ],
+ "servicos": [
+  {
+   "cTribNac": [
+    "1714"
+   ],
+   "classe": "200052",
+   "servico": "Advocacia",
+   "condicao": "Redução de 30% para profissões intelectuais regulamentadas, se atendidas as condições do art. 127 (sociedade de profissionais habilitados, sem sócio pessoa jurídica, entre outras)."
+  },
+  {
+   "cTribNac": [
+    "1719"
+   ],
+   "classe": "200052",
+   "servico": "Contabilidade",
+   "condicao": "Redução de 30% para profissões intelectuais regulamentadas, se atendidas as condições do art. 127."
+  },
+  {
+   "cTribNac": [
+    "1712",
+    "1720"
+   ],
+   "classe": "200052",
+   "servico": "Administração e economia",
+   "condicao": "Redução de 30% só quando o serviço é de profissão listada no art. 127 (administradores, economistas) e as condições são atendidas."
+  },
+  {
+   "cTribNac": [
+    "0701",
+    "0703",
+    "0719"
+   ],
+   "classe": "200052",
+   "servico": "Engenharia, arquitetura e agronomia",
+   "condicao": "Redução de 30% para profissões intelectuais regulamentadas, se atendidas as condições do art. 127."
+  },
+  {
+   "cTribNac": [
+    "08"
+   ],
+   "classe": "200028",
+   "servico": "Educação",
+   "condicao": "Redução de 60% só para os serviços de educação do Anexo II (pela NBS)."
+  },
+  {
+   "cTribNac": [
+    "04"
+   ],
+   "classe": "200029",
+   "servico": "Saúde humana",
+   "condicao": "Redução de 60% só para os serviços de saúde do Anexo III (pela NBS)."
+  }
+ ]
+}

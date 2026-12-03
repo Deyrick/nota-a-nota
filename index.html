@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nota a Nota</title>
+<meta name="description" content="Leia notas fiscais e veja, item a item, como a reforma tributária muda o tributo de 2026 a 2033.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body>
+<header class="topo">
+  <div class="faixa">
+    <div class="marca">
+      <span class="selo" aria-hidden="true">NN</span>
+      <div>
+        <h1>Nota a Nota</h1>
+        <p>Suas notas fiscais lidas item a item, da regra de hoje até 2033.</p>
+      </div>
+    </div>
+    <nav class="passos" aria-label="Etapas">
+      <button type="button" data-passo="1" class="passo" aria-current="step"><b>1</b> Notas</button>
+      <button type="button" data-passo="2" class="passo"><b>2</b> Conferência</button>
+      <button type="button" data-passo="3" class="passo"><b>3</b> Resultado</button>
+    </nav>
+  </div>
+</header>
+
+<main id="app" class="faixa" aria-live="polite">
+  <p class="carregando">Carregando a base de classificação…</p>
+</main>
+
+<footer class="rodape faixa">
+  <p><strong>Isto é uma estimativa, não um cálculo oficial nem um parecer.</strong> A classificação de cada item e as condições da lei precisam ser conferidas por quem assina a análise. As alíquotas de 2029 em diante ainda não foram fixadas: o cenário é ajustável na tela de resultado.</p>
+  <p id="base-info"></p>
+  <p>Os arquivos são lidos no seu navegador. Nenhuma nota é enviada para servidor algum.</p>
+</footer>
+
+<div id="aviso" class="aviso" role="status" hidden></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

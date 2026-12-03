@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- NOTA FICTÍCIA, criada só para demonstração. Empresas e CNPJs não existem. -->
+<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse" versao="1.01">
+  <infNFSe Id="NFS35095022200000000000191000000000000126110000000017">
+    <xLocEmi>Campinas</xLocEmi><xLocPrestacao>Campinas</xLocPrestacao><nNFSe>17</nNFSe><cLocIncid>3509502</cLocIncid><xTribNac>Advocacia</xTribNac><verAplic>exemplo</verAplic><ambGer>2</ambGer><tpEmis>1</tpEmis><cStat>100</cStat><dhProc>2026-11-20T09:00:00-03:00</dhProc><nDFSe>17</nDFSe>
+    <emit><CNPJ>00000000000353</CNPJ><xNome>Almeida &amp; Prado Sociedade de Advogados (fictícia)</xNome><enderNac><xLgr>Rua Exemplo</xLgr><nro>10</nro><xBairro>Centro</xBairro><cMun>3509502</cMun><UF>SP</UF><CEP>13000000</CEP></enderNac></emit>
+    <valores><vBC>12000.00</vBC><pAliqAplic>5.00</pAliqAplic><vISSQN>600.00</vISSQN><vLiq>12000.00</vLiq></valores>
+    <DPS versao="1.01">
+      <infDPS Id="DPS350950220000000000035300001000000000000017">
+        <tpAmb>2</tpAmb><dhEmi>2026-11-20T09:00:00-03:00</dhEmi><verAplic>exemplo</verAplic><serie>1</serie><nDPS>17</nDPS><dCompet>2026-11-20</dCompet><tpEmit>1</tpEmit><cLocEmi>3509502</cLocEmi>
+        <prest><CNPJ>00000000000353</CNPJ><regTrib><opSimpNac>1</opSimpNac><regEspTrib>0</regEspTrib></regTrib></prest>
+        <toma><CNPJ>00000000000434</CNPJ><xNome>Indústria Serra Clara S.A. (fictícia)</xNome></toma>
+        <serv><locPrest><cLocPrestacao>3509502</cLocPrestacao></locPrest><cServ><cTribNac>171401</cTribNac><xDescServ>Honorários advocatícios, consultoria tributária mensal (EXEMPLO FICTÍCIO)</xDescServ><cNBS>113011000</cNBS></cServ></serv>
+        <valores><vServPrest><vServ>12000.00</vServ></vServPrest><trib><tribMun><tribISSQN>1</tribISSQN><tpRetISSQN>1</tpRetISSQN><pAliq>5.00</pAliq></tribMun><tribFed><piscofins><CST>01</CST><vBCPisCofins>12000.00</vBCPisCofins><pAliqPis>0.65</pAliqPis><pAliqCofins>3.00</pAliqCofins><vPis>78.00</vPis><vCofins>360.00</vCofins><tpRetPisCofins>2</tpRetPisCofins></piscofins></tribFed><totTrib><indTotTrib>0</indTotTrib></totTrib></trib></valores>
+      </infDPS>
+    </DPS>
+  </infNFSe>
+</NFSe>
