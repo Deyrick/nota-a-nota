@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { lerNota, notaManual } from '../js/nota.js';
 import { aplicarSimples, partilha, aliquotaEfetiva, faixaDe } from '../js/simples.js';
 import { prepararBase, classificarNota, sugerir, seletivo, modoCalculo, conferirDestaque, chaveDecisao } from '../js/classificacao.js';
-import { aliquotasDoAno, calcularItem, calcularTudo, apurar, consolidar } from '../js/calculo.js';
+import { aliquotasDoAno, calcularItem, calcularTudo, apurar, consolidar, compararSimples } from '../js/calculo.js';
 
 const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const base = prepararBase(JSON.parse(ler('dados/cclasstrib.json')), JSON.parse(ler('dados/ncm-tratamentos.json')), JSON.parse(ler('dados/nbs-tratamentos.json')));
@@ -373,4 +373,58 @@ test('motor confere com as respostas gravadas da calculadora oficial da Receita'
     const esperado = Math.round((b.valor - b.icms - b.pis - b.cofins) * 100) / 100;
     assert.equal(b.receita, esperado);
   }
+});
+
+// ---------- segunda leva ----------
+test('Simples com IBS e CBS pelo regime regular (art. 41, § 3º)', () => {
+  const n = classificarNota(base, notaManual({ itens: [{ descricao: 'Detergente', ncm: '34025000', valor: 1000 }] }));
+  aplicarSimples(n, SN, 'I', 900000, true);
+  assert.equal(n.simples.regular, true);
+  const t = calcularTudo([n], base, P);
+  // 2026: ainda tudo no DAS.
+  perto(t.anos[0].tributo, 40.18); assert.equal(t.anos[0].total, 1000);
+  // 2027: ICMS segue no DAS (27,47); base = 972,53; CBS 11,2% = 108,92; IBS 0,49 + 0,49.
+  const a27 = t.anos[1];
+  assert.equal(a27.icmsIss, 27.47); assert.equal(a27.base, 972.53); assert.equal(a27.cbs, 108.92); assert.equal(a27.ibs, 0.98);
+  assert.equal(a27.novos, 109.9); assert.equal(a27.total, 1109.9); assert.equal(a27.credito, 109.9); assert.equal(a27.sobra, 972.53);
+  // 2031: ICMS no DAS pela tabela do ano (8,2% x 23,45%).
+  perto(t.anos[5].icmsIss, 1000 * 0.082 * 0.2345);
+  // 2033: nada de consumo no DAS; alíquota cheia por fora.
+  const a33 = t.anos.at(-1);
+  assert.equal(a33.icmsIss, 0); assert.equal(a33.novos, 265); assert.equal(a33.credito, 265);
+  // No regime regular as reduções por produto valem.
+  n.itens[0].classe = '200003';
+  assert.equal(calcularTudo([n], base, P).anos.at(-1).novos, 0);
+  // Mesma sobra: o preço cai para manter o líquido de hoje (1000 - 40,18).
+  n.itens[0].classe = '000001';
+  const g = calcularTudo([n], base, P, 'mesmaSobra').anos.at(-1);
+  assert.equal(g.sobra, 959.82); assert.equal(g.preco, 959.82); perto(g.novos, 959.82 * 0.265);
+});
+
+test('comparação DAS x regime regular para nota do Simples', () => {
+  const n = classificarNota(base, notaManual({ itens: [{ descricao: 'Detergente', ncm: '34025000', valor: 1000 }] }));
+  const fora = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml')));
+  assert.equal(compararSimples([fora], base, P), null);
+  aplicarSimples(n, SN, 'I', 900000);
+  const c = compararSimples([n, fora], base, P, 'mesmaNota', {});
+  assert.equal(c.das.hoje.valor, 1000); // só a nota do Simples entra
+  perto(c.das.anos.at(-1).credito, 40.18); assert.equal(c.das.anos.at(-1).total, 1000);
+  assert.equal(c.regular.anos.at(-1).credito, 265); assert.equal(c.regular.anos.at(-1).total, 1265);
+  assert.equal(n.simples.regular, false); // a comparação não altera a nota
+});
+
+test('nota de devolução abate do total', () => {
+  const venda = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml')));
+  const dev = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml').replace('<finNFe>1</finNFe>', '<finNFe>4</finNFe>').replace('NFe3526', 'NFe9926')));
+  assert.equal(dev.devolucao, true); assert.equal(venda.devolucao, false);
+  assert.ok(dev.avisos.some(a => /devolução/.test(a)));
+  const t = calcularTudo([venda, dev], base, P);
+  assert.equal(t.hoje.valor, 0); assert.equal(t.hoje.tributo, 0);
+  for (const a of t.anos) { assert.equal(a.tributo, 0); assert.equal(a.total, 0); }
+  const so = calcularTudo([dev], base, P);
+  assert.equal(so.hoje.valor, -4800); perto(so.anos.at(-1).novos, -1272);
+  const g = consolidar([venda, dev], base, P, 2033, 'mesmaNota', {}, x => ({ chave: x.item.ncm, rotulo: x.item.descricao }));
+  assert.ok(g.every(x => x.valor === 0 && x.dif === 0 && x.itens === 2));
+  const comp = lerNota(ler('exemplos/nfe-atacado-ficticia.xml').replace('<finNFe>1</finNFe>', '<finNFe>2</finNFe>'));
+  assert.equal(comp.devolucao, false); assert.ok(comp.avisos.some(a => /complementar/.test(a)));
 });

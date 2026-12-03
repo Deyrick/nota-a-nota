@@ -18,7 +18,11 @@ Feito para a Letícia. Roda inteiro no navegador: nenhuma nota sai do computador
 - **Simples Nacional pela tabela da lei.** Para emitente do Simples, informe o anexo e a receita bruta dos últimos 12 meses (RBT12). A alíquota efetiva e a parte de cada tributo saem dos Anexos I a V da LC 123, na redação dos Anexos XVIII a XXII da LC 214, que trazem a partilha de cada ano até 2033.
 - **Crédito pelas notas de compra.** Marque as notas de entrada como "Compra" e veja, na aba Preço e sobra, o IBS/CBS a recolher: débito das vendas menos crédito das compras, item a item.
 - **Consolidado.** Envie as notas de um período e veja o total por produto, cliente, tratamento ou nota.
-- **Relatório.** Página pronta para imprimir ou salvar em PDF, com o nome do escritório e do cliente.
+- **Relatório em PDF.** O botão "Salvar relatório em PDF", no topo do resultado, abre a janela de impressão do navegador; em Destino, escolha "Salvar como PDF".
+- **Salvar e reabrir a análise.** "Salvar análise para continuar depois" baixa um arquivo `.json` com as notas, as classificações e o cenário. Para retomar, envie esse arquivo na primeira etapa.
+- **Simples: DAS ou regime regular.** No cartão da nota, escolha se o IBS e a CBS ficam dentro do DAS ou são apurados pelo regime regular (art. 41, § 3º, da LC 214/2025). A aba Preço e sobra compara os dois caminhos.
+- **Devoluções.** Nota de devolução (finalidade 4) entra abatendo do total.
+- **Atualização automática.** Toda segunda-feira uma rotina do GitHub baixa a tabela oficial e a alíquota da CBS; se algo mudar, refaz a conferência com a calculadora da Receita, roda os testes e publica.
 - **Serviços pela NBS.** Usa as listas de NBS da base oficial.
 
 ## Como rodar
@@ -93,7 +97,8 @@ As regras de NCM também foram testadas no validador oficial (`ncm-aplicavel`): 
 - Os anexos de dispositivos médicos e de acessibilidade listam produtos específicos dentro de NCMs genéricos: o app só avisa que pode haver tratamento.
 - Fora do cálculo: Imposto Seletivo (o app só sinaliza o produto), IPI, ICMS-ST, regimes com alíquota própria (combustíveis, serviços financeiros, planos de saúde, imóveis...) e a apuração do Simples Nacional. Para emitente do Simples, a simulação mostra como ficaria no regime regular.
 - Serviços: na base oficial, só 6 classificações com redução têm lista fechada de NBS. As outras (profissões regulamentadas, hotelaria, transporte, imóveis...) aceitam qualquer NBS e dependem de quem presta o serviço, então o app as oferece na lista para escolha, sem sugerir sozinho. Para advocacia, contabilidade, engenharia, administração e economia há sugestão pelo código de tributação nacional.
-- Simples Nacional: o cálculo considera a empresa dentro do DAS em todos os anos, sem a opção pelo regime regular de IBS/CBS, e não trata receitas segregadas (substituição tributária, monofásicos, exportação) nem o fator R.
+- Simples Nacional: a opção pelo regime regular é simulada para todos os anos de 2027 em diante (na prática ela é semestral). O cálculo não trata receitas segregadas (substituição tributária, monofásicos, exportação) nem o fator R.
+- Devolução: o app abate os valores da própria nota de devolução; não procura a nota original.
 - Crédito das compras: vale o que estiver nas notas de compra enviadas e na classificação conferida de cada item. Compra de fornecedor do Simples só entra com o anexo e a receita dele informados.
 - `npm run atualizar-base` não atualiza as listas de NBS nem as de NCM.
 - NFS-e fora do padrão nacional (layouts municipais antigos) não são lidas: use a nota digitada.

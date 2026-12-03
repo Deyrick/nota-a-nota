@@ -9,7 +9,7 @@
 import { modoCalculo } from './classificacao.js';
 import { partilha } from './simples.js';
 
-const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
+const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100 + 0; // + 0 evita o zero negativo
 
 export function aliquotasDoAno(p, ano, cenario = {}) {
   const cbsRef = cenario.cbsRef ?? p.cbsReferencia.valor;
@@ -52,23 +52,28 @@ function calcularItemSimples(item, p, ano) {
 //  'mesmaSobra' -> recalcula o preço para a empresa ficar com o mesmo valor líquido de hoje (gross-up).
 // Os valores de CBS e IBS são arredondados por item, em centavos, como na calculadora da Receita.
 export function calcularItem(item, classe, p, ano, modo = 'mesmaNota', cenario) {
-  if (item.simples && p.simples) return calcularItemSimples(item, p, ano);
+  // Simples com IBS e CBS pelo regime regular: a opção vale de 2027 em diante; antes disso, tudo no DAS.
+  const snRegular = item.simples && p.simples && item.simples.regular && ano >= 2027;
+  if (item.simples && p.simples && !snRegular) return calcularItemSimples(item, p, ano);
   const a = aliquotasDoAno(p, ano, cenario);
   const V = item.valor;
   const dentro0 = item.icms + item.iss;            // ICMS/ISS por dentro, hoje
   const pc0 = item.pis + item.cofins;              // PIS/Cofins por dentro, hoje
   const liquido0 = V - dentro0 - pc0;              // o que sobra para a empresa hoje
+  // Fração do preço que é tributo embutido no ano. No Simples com regime regular, o ICMS/ISS
+  // continua no DAS pela tabela do ano e o IBS/CBS sai do DAS.
+  const fDentro = snRegular ? partilha(p.simples, item.simples.anexo, item.simples.rbt12, ano).dentro / 100 : V ? (dentro0 / V) * a.fator : 0;
+  const fPc = !snRegular && a.pisCofins && V ? pc0 / V : 0;
   let preco, icmsIss, pisCofins;
   if (modo === 'mesmaSobra' && V > 0) {
-    const aliqDentro = (dentro0 / V) * a.fator + (a.pisCofins ? pc0 / V : 0);
-    preco = r2(liquido0 / (1 - aliqDentro));
-    icmsIss = r2(preco * (dentro0 / V) * a.fator);
-    pisCofins = a.pisCofins ? r2(preco - icmsIss - liquido0) : 0;
-    if (!a.pisCofins) icmsIss = r2(preco - liquido0);
+    preco = r2(liquido0 / (1 - fDentro - fPc));
+    icmsIss = r2(preco * fDentro);
+    pisCofins = fPc ? r2(preco - icmsIss - liquido0) : 0;
+    if (!fPc) icmsIss = r2(preco - liquido0);
   } else {
     preco = V;
-    icmsIss = r2(dentro0 * a.fator);
-    pisCofins = a.pisCofins ? pc0 : 0;
+    icmsIss = snRegular ? r2(V * fDentro) : r2(dentro0 * a.fator);
+    pisCofins = fPc ? pc0 : 0;
   }
   const base = Math.max(0, r2(preco - icmsIss - pisCofins));
   const m = modoCalculo(classe);
@@ -93,6 +98,7 @@ export function calcularItem(item, classe, p, ano, modo = 'mesmaNota', cenario) 
     credito,                            // IBS/CBS que um comprador contribuinte recupera
     sobra: r2(preco - icmsIss - pisCofins), // o que fica com a empresa
     foraDoCalculo: m === 'fora',
+    simplesRegular: !!snRegular,
   };
 }
 
@@ -100,22 +106,23 @@ const CAMPOS = ['preco', 'base', 'icmsIss', 'pisCofins', 'cbs', 'ibs', 'antigos'
 
 // Soma todos os itens de todas as notas, ano a ano.
 export function calcularTudo(notas, base, p, modo = 'mesmaNota', cenario) {
-  const itens = notas.flatMap(n => n.itens.map(it => ({ nota: n, item: it, classe: base.classes.get(it.classe) })));
+  // Nota de devolução entra com sinal negativo: abate do total.
+  const itens = notas.flatMap(n => n.itens.map(it => ({ nota: n, item: it, classe: base.classes.get(it.classe), sg: n.devolucao ? -1 : 1 })));
   const hoje = { valor: 0, icmsIss: 0, pisCofins: 0, tributo: 0, sobra: 0, ipi: 0, st: 0 };
-  for (const { item } of itens) {
-    hoje.valor += item.valor;
-    hoje.icmsIss += item.icms + item.iss;
-    hoje.pisCofins += item.pis + item.cofins;
-    hoje.ipi += item.ipi;
-    hoje.st += item.st;
+  for (const { item, sg } of itens) {
+    hoje.valor += sg * item.valor;
+    hoje.icmsIss += sg * (item.icms + item.iss);
+    hoje.pisCofins += sg * (item.pis + item.cofins);
+    hoje.ipi += sg * item.ipi;
+    hoje.st += sg * item.st;
   }
   hoje.tributo = hoje.icmsIss + hoje.pisCofins;
   hoje.sobra = hoje.valor - hoje.tributo;
   const anos = p.anos.map(ano => {
     const s = Object.fromEntries(CAMPOS.map(c => [c, 0]));
-    for (const { item, classe } of itens) {
+    for (const { item, classe, sg } of itens) {
       const r = calcularItem(item, classe, p, ano, modo, cenario);
-      for (const c of CAMPOS) s[c] += r[c];
+      for (const c of CAMPOS) s[c] += sg * r[c];
     }
     for (const c of CAMPOS) s[c] = r2(s[c]);
     const a = aliquotasDoAno(p, ano, cenario);
@@ -130,7 +137,10 @@ export function calcularTudo(notas, base, p, modo = 'mesmaNota', cenario) {
 export function detalharItens(notas, base, p, ano, modo, cenario) {
   return notas.flatMap(n => n.itens.map(item => {
     const classe = base.classes.get(item.classe);
-    return { nota: n, item, classe, hoje: item.icms + item.iss + item.pis + item.cofins, r: calcularItem(item, classe, p, ano, modo, cenario) };
+    const sg = n.devolucao ? -1 : 1;
+    const r = calcularItem(item, classe, p, ano, modo, cenario);
+    if (sg < 0) for (const c of CAMPOS) r[c] = -r[c];
+    return { nota: n, item, classe, sinal: sg, valor: sg * item.valor, hoje: sg * (item.icms + item.iss + item.pis + item.cofins), r };
   }));
 }
 
@@ -150,8 +160,17 @@ export function consolidar(notas, base, p, ano, modo, cenario, chaveDe) {
   for (const x of detalharItens(notas, base, p, ano, modo, cenario)) {
     const { chave, rotulo, detalhe } = chaveDe(x);
     const g = grupos.get(chave) || { rotulo, detalhe, itens: 0, notas: new Set(), valor: 0, hoje: 0, futuro: 0, novos: 0 };
-    g.itens++; g.notas.add(x.nota.id); g.valor += x.item.valor; g.hoje += x.hoje; g.futuro += x.r.tributo; g.novos += x.r.novos;
+    g.itens++; g.notas.add(x.nota.id); g.valor += x.valor; g.hoje += x.hoje; g.futuro += x.r.tributo; g.novos += x.r.novos;
     grupos.set(chave, g);
   }
   return [...grupos.values()].map(g => ({ ...g, notas: g.notas.size, valor: r2(g.valor), hoje: r2(g.hoje), futuro: r2(g.futuro), dif: r2(g.futuro - g.hoje) })).sort((a, b) => b.valor - a.valor);
+}
+
+// Para notas de emitente do Simples: compara ficar com IBS/CBS dentro do DAS
+// com a opção de apurá-los pelo regime regular (art. 41, § 3º, da LC 214/2025).
+export function compararSimples(notas, base, p, modo, cenario) {
+  const sn = notas.filter(n => n.simples);
+  if (!sn.length) return null;
+  const com = regular => sn.map(n => ({ ...n, itens: n.itens.map(it => ({ ...it, simples: { ...n.simples, regular } })) }));
+  return { das: calcularTudo(com(false), base, p, modo, cenario), regular: calcularTudo(com(true), base, p, modo, cenario) };
 }

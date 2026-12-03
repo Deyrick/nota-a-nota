@@ -40,11 +40,12 @@ export function partilha(tab, anexo, rbt12, ano) {
   return out;
 }
 
-// Marca a nota como "dentro do Simples" e grava em cada item o tributo de hoje (2026) pela tabela.
+// Marca a nota como de emitente do Simples e grava em cada item o tributo de hoje (2026) pela tabela.
 // Passar anexo vazio desfaz e volta aos valores lidos da nota.
-export function aplicarSimples(nota, tab, anexo, rbt12) {
+export function aplicarSimples(nota, tab, anexo, rbt12, regular = false) {
   const ok = anexo && tab.anexos[anexo] && rbt12 > 0 && rbt12 <= tab.faixas.at(-1);
-  nota.simples = ok ? { anexo, rbt12 } : null;
+  // regular: a empresa continua no Simples, mas apura IBS e CBS por fora do DAS (art. 41, § 3º, da LC 214/2025).
+  nota.simples = ok ? { anexo, rbt12, regular: !!regular } : null;
   for (const it of nota.itens) {
     it._orig ||= { icms: it.icms, iss: it.iss, pis: it.pis, cofins: it.cofins };
     Object.assign(it, it._orig);

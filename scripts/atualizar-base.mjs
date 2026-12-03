@@ -55,13 +55,20 @@ const saida = {
     }))
     .sort((a, b) => a.c.localeCompare(b.c)),
 };
-await writeFile(join(raiz, 'dados/cclasstrib.json'), JSON.stringify(saida, null, 1) + '\n');
+// Só regrava quando as classificações mudaram, para a rotina semanal não gerar diferença à toa.
+const cPath = join(raiz, 'dados/cclasstrib.json');
+const anterior = JSON.parse(await readFile(cPath, 'utf8').catch(() => '{}'));
+const mudouTabela = JSON.stringify(anterior.classes) !== JSON.stringify(saida.classes);
+if (mudouTabela) await writeFile(cPath, JSON.stringify(saida, null, 1) + '\n');
 
 const pPath = join(raiz, 'dados/parametros.json');
 const p = JSON.parse(await readFile(pPath, 'utf8'));
-if (uniao.aliquotaReferencia) {
+const mudouCbs = uniao.aliquotaReferencia && uniao.aliquotaReferencia !== p.cbsReferencia.valor;
+if (mudouCbs) {
+  console.log(`CBS de referência mudou: ${p.cbsReferencia.valor}% -> ${uniao.aliquotaReferencia}%`);
   p.cbsReferencia.valor = uniao.aliquotaReferencia;
   p.cbsReferencia.conferidoEm = new Date().toISOString().slice(0, 10);
+  await writeFile(pPath, JSON.stringify(p, null, 1) + '\n');
 }
-await writeFile(pPath, JSON.stringify(p, null, 1) + '\n');
+console.log(mudouTabela || mudouCbs ? 'Base atualizada.' : 'Nada mudou.');
 console.log(`${saida.classes.length} classificações gravadas (base ${saida.versaoBase} de ${saida.dataBase}); CBS de referência: ${p.cbsReferencia.valor}%`);

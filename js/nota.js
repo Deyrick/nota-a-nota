@@ -85,7 +85,10 @@ function lerNFe(doc) {
   if (crt === 1 || crt === 4) avisos.push('Emitente no ' + REGIMES[crt] + ': os tributos atuais são pagos no DAS e não aparecem destacados na nota. A simulação mostra como ficaria no regime regular de IBS e CBS.');
   if (itens.some(it => it.st > 0 || ['60', '500', '10', '30', '70', '201', '202', '203'].includes(it.cstIcms)))
     avisos.push('Há itens com substituição tributária do ICMS. O imposto retido ou já recolhido em etapa anterior não entra como "tributo embutido" desta nota.');
-  if (txt(ide, 'finNFe') && txt(ide, 'finNFe') !== '1') avisos.push('Nota de finalidade diferente da normal (complementar, ajuste ou devolução).');
+  const fin = txt(ide, 'finNFe') || '1';
+  if (fin === '4') avisos.push('Nota de devolução: os valores entram abatendo do total. Deixe como "Venda" se for devolução de um cliente, ou marque "Compra" se for devolução a um fornecedor.');
+  if (fin === '2') avisos.push('Nota complementar: os valores somam aos da nota original.');
+  if (fin === '3') avisos.push('Nota de ajuste: confira se os valores devem entrar na análise.');
   if (txt(ide, 'tpNF') === '0') avisos.push('Nota de entrada: os valores são lidos como se fossem de uma venda.');
 
   return {
@@ -96,6 +99,7 @@ function lerNFe(doc) {
     emitente: { nome: txt(emit, 'xNome'), doc: txt(emit, 'CNPJ') || txt(emit, 'CPF'), cidade: txt(emit, 'enderEmit', 'xMun'), uf: txt(emit, 'enderEmit', 'UF'), regime: REGIMES[crt] || '', crt },
     destinatario: { nome: txt(dest, 'xNome'), doc: txt(dest, 'CNPJ') || txt(dest, 'CPF'), cidade: txt(dest, 'enderDest', 'xMun'), uf: txt(dest, 'enderDest', 'UF'), consumidorFinal: txt(ide, 'indFinal') === '1', contribuinte: txt(dest, 'indIEDest') === '1' },
     valorNota: num(tot, 'vNF'),
+    finalidade: fin, devolucao: fin === '4',
     itens, avisos,
   };
 }

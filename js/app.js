@@ -1,8 +1,8 @@
 // Interface do Nota a Nota. Sem framework: estado em memória + render por etapa.
 import { lerNota, notaManual } from './nota.js';
 import { aplicarSimples, partilha } from './simples.js';
-import { prepararBase, classificarNota, modoCalculo, conferirDestaque, chaveDecisao, REGRA_GERAL } from './classificacao.js';
-import { calcularTudo, detalharItens, aliquotasDoAno, consolidar, apurar } from './calculo.js';
+import { prepararBase, classificarNota, sugerir, seletivo, modoCalculo, conferirDestaque, chaveDecisao, REGRA_GERAL } from './classificacao.js';
+import { calcularTudo, detalharItens, aliquotasDoAno, consolidar, apurar, compararSimples } from './calculo.js';
 
 const $app = document.getElementById('app');
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -64,7 +64,9 @@ async function lerArquivos(arquivos) {
   let novas = 0;
   for (const f of arquivos) {
     try {
-      const nota = lerNota(await f.text());
+      const texto = await f.text();
+      if (texto.trimStart().startsWith('{')) { novas += abrirAnalise(JSON.parse(texto)); continue; }
+      const nota = lerNota(texto);
       if (!nota.itens.length) throw new Error('A nota não tem itens.');
       if (adicionarNota(nota)) novas++;
       else S.erros.push(`${f.name}: esta nota já estava na lista.`);
@@ -74,6 +76,36 @@ async function lerArquivos(arquivos) {
   }
   render();
   if (novas) avisar(novas === 1 ? '1 nota lida.' : `${novas} notas lidas.`);
+}
+
+// Análise salva: notas já lidas, classificações, papéis, Simples, cenário e nomes do relatório.
+function salvarAnalise() {
+  const limpar = n => ({ ...n, exemplo: false, snForm: undefined, itens: n.itens.map(({ sugestoes, seletivo: _s, mostrarTodas, ...it }) => it) });
+  const dados = { app: 'nota-a-nota', versao: 1, salvoEm: new Date().toISOString(), modo: S.modo, cenario: S.cenario, cliente: S.cliente, escritorio: S.escritorio, notas: S.notas.map(limpar) };
+  try {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(dados)], { type: 'application/json' }));
+    const nome = `analise-${(S.cliente || 'notas').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'notas'}-${new Date().toISOString().slice(0, 10)}.json`;
+    const link = Object.assign(document.createElement('a'), { href: url, download: nome });
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    avisar('Análise salva. Para continuar depois, envie esse arquivo na primeira etapa.');
+  } catch { avisar('Não consegui salvar o arquivo neste navegador.'); }
+}
+
+function abrirAnalise(d) {
+  if (d?.app !== 'nota-a-nota' || !Array.isArray(d.notas)) throw new Error('Este arquivo .json não é uma análise salva do Nota a Nota.');
+  S.notas = d.notas.filter(n => n?.id && Array.isArray(n.itens)).map(n => {
+    for (const it of n.itens) {
+      it.sugestoes = sugerir(base, it); it.seletivo = seletivo(base, it);
+      if (!base.classes.has(it.classe)) { it.classe = REGRA_GERAL; it.origemClasse = 'regra geral'; it.confirmado = false; }
+      it.simples = n.simples || null;
+    }
+    return n;
+  });
+  S.modo = d.modo === 'mesmaSobra' ? 'mesmaSobra' : 'mesmaNota';
+  S.cenario = d.cenario && typeof d.cenario === 'object' ? d.cenario : {};
+  S.cliente = d.cliente || ''; if (d.escritorio) S.escritorio = d.escritorio;
+  return S.notas.length;
 }
 
 async function carregarExemplo(arquivo) {
@@ -96,7 +128,7 @@ function htmlNota(n) {
   return `<article class="folha">
     <div class="cab">
       <strong>${esc(n.modelo)}${n.numero ? ' nº ' + esc(n.numero) : ''}${n.serie ? ' · série ' + esc(n.serie) : ''}</strong>
-      <span class="acoes">${n.exemplo ? '<span class="tag exemplo">Exemplo fictício</span>' : ''}
+      <span class="acoes">${n.exemplo ? '<span class="tag exemplo">Exemplo fictício</span>' : ''}${n.devolucao ? '<span class="tag atencao">Devolução: abate do total</span>' : ''}
         <button type="button" class="btn pequeno" data-acao="remover" data-id="${esc(n.id)}">Remover</button></span>
     </div>
     <div class="corpo">
@@ -124,6 +156,11 @@ function htmlNota(n) {
           <label>Anexo da atividade<select class="classe" data-acao="simples" data-id="${esc(n.id)}" id="sn-a-${esc(n.id)}"><option value="">Escolha…</option>${Object.entries(P.simples.anexos).map(([k, a]) => `<option value="${k}" ${(n.snForm?.anexo ?? n.simples?.anexo) === k ? 'selected' : ''}>Anexo ${k}: ${esc(a.nome)}</option>`).join('')}</select></label>
           <label>Receita bruta dos últimos 12 meses (R$)<input inputmode="decimal" data-acao="simples" data-id="${esc(n.id)}" id="sn-r-${esc(n.id)}" placeholder="Ex.: 900.000,00" value="${esc(n.snForm?.rbt ?? (n.simples ? n.simples.rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''))}"></label>
         </div>
+        ${n.simples ? `<div class="acoes"><span class="rotulo">IBS e CBS a partir de 2027</span>
+          <div class="seg" role="group" aria-label="Regime de IBS e CBS">
+            <button type="button" data-acao="sn-regime" data-regular="0" data-id="${esc(n.id)}" aria-pressed="${!n.simples.regular}">Dentro do DAS</button>
+            <button type="button" data-acao="sn-regime" data-regular="1" data-id="${esc(n.id)}" aria-pressed="${!!n.simples.regular}">Pelo regime regular</button>
+          </div></div>` : ''}
         <span class="suave" style="font-size:13px">${pt ? `${pt.faixa}ª faixa, alíquota efetiva de ${aliq(pt.efetiva)}. Hoje, dentro do DAS: ${['III', 'IV', 'V'].includes(n.simples.anexo) ? 'ISS' : 'ICMS'} de ${aliq(pt.dentro)} e PIS/Cofins de ${aliq(pt.pisCofins)} da receita${pt.teto ? ' (ISS no teto de 5%)' : ''}.` : 'Informe o anexo e a receita bruta acumulada (RBT12) do PGDAS. Com eles, a alíquota efetiva e a parte de cada tributo saem da tabela da LC 123, ano a ano até 2033.'}</span>
       </div>`; })() : ''}
     </div>
@@ -148,8 +185,8 @@ function viewNotas() {
   </section>
   <label class="soltar" id="soltar">
     <strong>Enviar XML das notas</strong>
-    <span class="suave">Toque para escolher ou arraste os arquivos aqui. NF-e, NFC-e e NFS-e de padrão nacional. Pode enviar vários de uma vez.</span>
-    <input type="file" id="arquivos" accept=".xml,text/xml,application/xml" multiple>
+    <span class="suave">Toque para escolher ou arraste os arquivos aqui. NF-e, NFC-e e NFS-e de padrão nacional. Pode enviar vários de uma vez. Também abre uma análise salva (.json).</span>
+    <input type="file" id="arquivos" accept=".xml,.json,text/xml,application/xml,application/json" multiple>
   </label>
   <div class="acoes">
     <span class="suave">Sem o XML à mão?</span>
@@ -317,17 +354,32 @@ function abaPreco(t) {
     <thead><tr><th>Ano</th><th>Preço sem IBS/CBS</th><th>Tributos embutidos</th><th>CBS + IBS por fora</th><th>Comprador paga</th><th>Crédito do comprador</th><th>Custo do comprador contribuinte</th><th>Sobra da empresa</th></tr></thead>
     <tbody>${col(h, true)}${t.anos.map(a => col(a)).join('')}</tbody>
   </table></div>
+  ${painelSimples()}
   ${painelCompras(t)}
   <p class="suave" style="font-size:13.5px">O crédito vale para comprador contribuinte no regime regular. Consumidor final, e em regra quem está no Simples sem optar pelo regime regular, arca com o valor da coluna "Comprador paga". Os créditos que o comprador já aproveita hoje (ICMS, PIS/Cofins) não estão descontados da linha "Hoje".</p>`;
+}
+
+function painelSimples() {
+  const c = compararSimples(vendas(), base, P, S.modo, S.cenario);
+  if (!c) return '';
+  return `<div class="folha"><div class="corpo">
+    <span class="rotulo">Simples Nacional: dentro do DAS ou IBS e CBS pelo regime regular?</span>
+    <span class="suave" style="font-size:13.5px">A empresa continua no Simples nos dois casos. Dentro do DAS, o cliente contribuinte só se credita do IBS e da CBS pagos no DAS. Pelo regime regular (art. 41, § 3º, da LC 214/2025), eles são cobrados por fora, o cliente se credita do valor cheio e a empresa passa a tomar crédito das compras.</span>
+    <div class="rolagem"><table>
+      <thead><tr><th>Ano</th><th>DAS: tributo sobre consumo</th><th>DAS: crédito do cliente</th><th>Regular: tributo sobre consumo</th><th>Regular: cliente paga</th><th>Regular: crédito do cliente</th><th>Regular: custo do cliente contribuinte</th></tr></thead>
+      <tbody>${c.das.anos.filter(a => a.ano > 2026).map((d, i) => { const r = c.regular.anos[i + 1]; return `<tr class="${d.ano === 2033 ? 'destaque' : ''}"><td>${d.ano}</td><td>${R(d.tributo)}</td><td>${R(d.credito)}</td><td>${R(r.tributo)}</td><td>${R(r.total)}</td><td>${R(r.credito)}</td><td>${R(r.total - r.credito)}</td></tr>`; }).join('')}</tbody>
+    </table></div>
+    <span class="suave" style="font-size:13.5px">No DAS o cliente paga sempre ${R(c.das.hoje.valor)} e o custo dele é esse valor menos o crédito. A coluna do regime regular não desconta o crédito das compras da própria empresa: para isso, envie as notas de compra. A opção é semestral e não pode ser desfeita no período.</span>
+  </div></div>`;
 }
 
 function painelCompras(t) {
   const cs = compras();
   const semDados = cs.filter(n => ehSimples(n) && !n.simples);
   const validas = cs.filter(n => !semDados.includes(n));
-  const vendedorSimples = vendas().some(n => n.simples);
+  const vendedorSimples = vendas().some(n => n.simples && !n.simples.regular);
   let corpo;
-  if (vendedorSimples) corpo = '<span class="suave" style="font-size:13.5px">Há nota de venda calculada dentro do Simples Nacional: no DAS não há apuração de crédito, então este quadro não se aplica a ela.</span>';
+  if (vendedorSimples) corpo = '<span class="suave" style="font-size:13.5px">Há nota de venda com IBS e CBS dentro do DAS: nesse caso a empresa não apura crédito das compras (art. 47, § 9º, da LC 214/2025). Para ver a apuração, escolha \"Pelo regime regular\" no cartão da nota.</span>';
   else if (!cs.length) corpo = '<span class="suave" style="font-size:13.5px">Para ver quanto a empresa recolhe, envie também as notas de compra do período (mercadorias, insumos, energia, fretes, serviços tomados) e marque cada uma como "Compra" na primeira etapa. O crédito é calculado item a item, sem percentual presumido.</span>';
   else {
     const rec = apurar(t, calcularTudo(validas, base, P, S.modo, S.cenario));
@@ -374,7 +426,7 @@ function abaRelatorio(t) {
   return `<div class="cenario so-tela">
     <label>Nome do escritório ou de quem assina<input id="rel-escritorio" value="${esc(S.escritorio)}" placeholder="Ex.: Letícia Souza Advocacia"></label>
     <label>Cliente<input id="rel-cliente" value="${esc(S.cliente)}" placeholder="Nome do cliente"></label>
-    <button type="button" class="btn principal" data-acao="imprimir">Imprimir ou salvar em PDF</button>
+    <button type="button" class="btn principal" data-acao="pdf">Salvar relatório em PDF</button>
   </div>
   <article class="folha relatorio"><div class="corpo">
     <header class="rel-cab">
@@ -396,7 +448,7 @@ function abaRelatorio(t) {
     <span class="rotulo">Item a item</span>
     <div class="rolagem"><table>
       <thead><tr><th>Item</th><th>Valor</th><th>Tributo hoje</th><th>Tributo em 2033</th></tr></thead>
-      <tbody>${itens.map(({ item, classe, hoje, r }) => `<tr><td><strong>${esc(item.descricao)}</strong><br><span class="suave" style="font-size:12.5px">${item.ncm ? 'NCM ' + ncmFmt(item.ncm) + ' · ' : ''}${esc(rotuloClasse(classe))} · cClassTrib ${classe.c} · ${esc(classe.art)}${item.confirmado ? '' : ' · pendente de confirmação'}</span></td><td>${R(item.valor)}</td><td>${R(hoje)}</td><td>${R(r.tributo)}</td></tr>`).join('')}</tbody>
+      <tbody>${itens.map(({ item, classe, hoje, r, valor, sinal }) => `<tr><td><strong>${esc(item.descricao)}</strong>${sinal < 0 ? ' (devolução)' : ''}<br><span class="suave" style="font-size:12.5px">${item.ncm ? 'NCM ' + ncmFmt(item.ncm) + ' · ' : ''}${esc(rotuloClasse(classe))} · cClassTrib ${classe.c} · ${esc(classe.art)}${item.confirmado ? '' : ' · pendente de confirmação'}</span></td><td>${R(valor)}</td><td>${R(hoje)}</td><td>${R(r.tributo)}</td></tr>`).join('')}</tbody>
     </table></div>
     <span class="rotulo">Premissas</span>
     <ul class="premissas">
@@ -414,10 +466,10 @@ function abaItens() {
   return `<div class="acoes">${seletorAno()}</div>
   <div class="rolagem folha"><table>
     <thead><tr><th>Item</th><th>Valor</th><th>Tributo hoje</th><th>Tributo em ${S.anoItens}</th><th>Diferença</th><th>CBS + IBS efetivos</th></tr></thead>
-    <tbody>${linhas.map(({ item, classe, hoje, r }) => {
+    <tbody>${linhas.map(({ item, classe, hoje, r, valor, sinal }) => {
       const d = r.tributo - hoje;
       return `<tr><td><strong>${esc(item.descricao)}</strong><br><span class="suave" style="font-size:12.5px">${esc(classe.cst === '200' ? (classe.rc === 100 ? 'Alíquota zero' : 'Redução de ' + classe.rc + '%') : classe.t)} · <span class="mono">${classe.c}</span> · ${esc(classe.art)}</span></td>
-      <td>${R(item.valor)}</td><td>${R(hoje)}</td><td>${R(r.tributo)}</td><td class="${d > 0.005 ? 'sobe' : d < -0.005 ? 'desce' : ''}">${d > 0 ? '+' : ''}${R(d)}</td><td>${aliq(r.pCbs + r.pIbs)}</td></tr>`;
+      <td>${R(valor)}${sinal < 0 ? '<br><span class="suave" style="font-size:12.5px">devolução</span>' : ''}</td><td>${R(hoje)}</td><td>${R(r.tributo)}</td><td class="${d > 0.005 ? 'sobe' : d < -0.005 ? 'desce' : ''}">${d > 0 ? '+' : ''}${R(d)}</td><td>${aliq(r.pCbs + r.pIbs)}</td></tr>`;
     }).join('')}</tbody>
   </table></div>`;
 }
@@ -467,7 +519,7 @@ function manchete(t) {
   const p0 = t.hoje.pct, p33 = f.preco ? f.novos / f.preco : 0;
   const tudoCredito = f.novos > 0 && Math.abs(f.credito - f.novos) < 0.01;
   const ini = t.hoje.tributo > 0 ? `Hoje, <em>${pct(p0)}</em> de tributo embutido no preço.` : 'Hoje, esta nota não destaca tributo.';
-  if (vendas().length && vendas().every(n => n.simples)) return `${ini.replace('embutido no preço', 'sobre consumo dentro do DAS')} Em 2033, <em>${pct(f.preco ? f.tributo / f.preco : 0)}</em>, agora como IBS e CBS, ainda dentro do DAS e sem mudar o preço.`;
+  if (vendas().length && vendas().every(n => n.simples && !n.simples.regular)) return `${ini.replace('embutido no preço', 'sobre consumo dentro do DAS')} Em 2033, <em>${pct(f.preco ? f.tributo / f.preco : 0)}</em>, agora como IBS e CBS, ainda dentro do DAS e sem mudar o preço.`;
   const fim = f.novos > 0
     ? ` Em 2033, <em>${pct(p33)}</em> cobrados por fora${tudoCredito ? ', que o comprador contribuinte recupera como crédito' : f.credito > 0 ? ', em parte recuperados como crédito pelo comprador contribuinte' : ''}.`
     : ' Em 2033, sem IBS nem CBS a pagar nestes itens.';
@@ -485,8 +537,14 @@ function viewResultado() {
     <span class="rotulo">O resultado de ${S.notas.length === 1 ? 'uma nota' : S.notas.length + ' notas'}${S.notas.some(n => n.exemplo) ? ' · exemplo fictício' : ''} · ${R(t.hoje.valor)}</span>
     <h2 class="manchete">${manchete(t)}</h2>
   </section>
+  <div class="acoes so-tela">
+    <button type="button" class="btn principal" data-acao="pdf">Salvar relatório em PDF</button>
+    <button type="button" class="btn" data-acao="salvar">Salvar análise para continuar depois</button>
+  </div>
+  <p class="suave so-tela" style="font-size:13.5px">O botão de PDF abre a janela de impressão do navegador: em "Destino" ou "Impressora", escolha <strong>Salvar como PDF</strong>.</p>
   ${pend ? `<p class="alerta">${pend} ${pend === 1 ? 'item ainda pede' : 'itens ainda pedem'} confirmação e ${pend === 1 ? 'foi calculado' : 'foram calculados'} pela regra geral. <button type="button" class="btn link" data-acao="ir" data-passo="2">Conferir agora</button></p>` : ''}
-  ${vendas().some(n => n.simples) ? '<p class="alerta">Há nota calculada dentro do Simples Nacional: nela o IBS e a CBS ficam dentro do DAS, pela tabela da LC 123 de cada ano, e o preço não muda. As reduções por produto não se aplicam dentro do DAS.</p>' : ''}
+  ${vendas().some(n => n.simples && !n.simples.regular) ? '<p class="alerta">Há nota calculada com IBS e CBS dentro do DAS, pela tabela da LC 123 de cada ano: o preço não muda e as reduções por produto não se aplicam. A comparação com o regime regular está na aba Preço e sobra.</p>' : ''}
+  ${vendas().some(n => n.simples?.regular) ? '<p class="alerta">Há nota de empresa do Simples com IBS e CBS pelo regime regular a partir de 2027: eles saem do DAS e são cobrados por fora, com as reduções de cada item. O ICMS ou ISS continua no DAS até 2032.</p>' : ''}
   ${vendas().some(n => ehSimples(n) && !n.simples) ? '<p class="alerta">Há nota de emitente do Simples sem anexo e receita informados. Ela aparece sem tributo hoje e é simulada como se estivesse no regime regular. Informe os dados no cartão da nota.</p>' : ''}
   ${t.foraDoCalculo ? `<p class="alerta">${t.foraDoCalculo} ${t.foraDoCalculo === 1 ? 'item está' : 'itens estão'} em regime com alíquota própria e ${t.foraDoCalculo === 1 ? 'entra' : 'entram'} só como referência.</p>` : ''}
   <div class="folha tiles so-tela">
@@ -602,6 +660,9 @@ $app.addEventListener('click', e => {
     if (iguais) avisar(`Decisão repetida em mais ${iguais} ${iguais === 1 ? 'item' : 'itens'} com o mesmo NCM.`);
   }
   else if (a === 'modo') { S.modo = el.dataset.modo; render(); }
+  else if (a === 'sn-regime') { const n = S.notas.find(x => x.id === el.dataset.id); if (n?.simples) { aplicarSimples(n, P.simples, n.simples.anexo, n.simples.rbt12, el.dataset.regular === '1'); render(); } }
+  else if (a === 'salvar') salvarAnalise();
+  else if (a === 'pdf') { S.aba = 'rel'; render(); setTimeout(() => { try { window.print(); } catch { avisar('Use o menu do navegador e escolha Imprimir.'); } }, 150); }
   else if (a === 'papel') { const n = S.notas.find(x => x.id === el.dataset.id); if (n) { n.papel = el.dataset.papel; render(); } }
   else if (a === 'dim') { S.dimCons = el.dataset.dim; render(); }
   else if (a === 'esquecer') { S.decisoes = {}; gravarLocal('decisoes', {}); render(); avisar('Decisões esquecidas. As notas já carregadas não mudam.'); }
@@ -634,7 +695,7 @@ $app.addEventListener('change', e => {
     const anexo = document.getElementById(`sn-a-${n.id}`)?.value, rbtTexto = document.getElementById(`sn-r-${n.id}`)?.value || '', rbt = lerNumero(rbtTexto);
     n.snForm = { anexo, rbt: rbtTexto }; // guarda o que foi digitado enquanto falta o outro campo
     if (anexo && rbt > P.simples.faixas.at(-1)) avisar('Receita acima do limite do Simples (R$ 4.800.000,00).');
-    aplicarSimples(n, P.simples, anexo, rbt);
+    aplicarSimples(n, P.simples, anexo, rbt, n.simples?.regular);
     render(); return;
   }
   if (el.id === 'cen-cbs' || el.id === 'cen-ibs') {

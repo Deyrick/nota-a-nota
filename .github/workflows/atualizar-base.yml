@@ -1,0 +1,38 @@
+# Toda segunda-feira, baixa a tabela oficial de classificações e a alíquota de referência da CBS
+# dos dados abertos da Calculadora da Receita. Se algo mudou, refaz a conferência com a
+# calculadora oficial, roda os testes e grava a atualização. Se os testes falharem, o GitHub
+# avisa por e-mail e nada é publicado.
+name: Atualizar base oficial
+on:
+  schedule:
+    - cron: '17 9 * * 1'
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  atualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Baixar a base oficial
+        run: node scripts/atualizar-base.mjs
+      - name: Houve mudança?
+        id: mudou
+        run: |
+          if git diff --quiet; then echo "sim=nao" >> "$GITHUB_OUTPUT"; else echo "sim=sim" >> "$GITHUB_OUTPUT"; git diff --stat; fi
+      - name: Conferir de novo com a calculadora da Receita
+        if: steps.mudou.outputs.sim == 'sim'
+        run: node scripts/conferir-com-receita.mjs --gravar
+      - name: Testes
+        run: npm test
+      - name: Gravar a atualização
+        if: steps.mudou.outputs.sim == 'sim'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "Atualiza a base oficial (tabela cClassTrib e alíquota da CBS)"
+          git push
