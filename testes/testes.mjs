@@ -3,12 +3,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lerNota, notaManual } from '../js/nota.js';
-import { prepararBase, classificarNota, sugerir, seletivo, modoCalculo } from '../js/classificacao.js';
-import { aliquotasDoAno, calcularItem, calcularTudo } from '../js/calculo.js';
+import { lerNota, notaManual, aplicarSimples } from '../js/nota.js';
+import { prepararBase, classificarNota, sugerir, seletivo, modoCalculo, conferirDestaque, chaveDecisao } from '../js/classificacao.js';
+import { aliquotasDoAno, calcularItem, calcularTudo, estimarRecolhimento, consolidar } from '../js/calculo.js';
 
 const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
-const base = prepararBase(JSON.parse(ler('dados/cclasstrib.json')), JSON.parse(ler('dados/ncm-tratamentos.json')));
+const base = prepararBase(JSON.parse(ler('dados/cclasstrib.json')), JSON.parse(ler('dados/ncm-tratamentos.json')), JSON.parse(ler('dados/nbs-tratamentos.json')));
 const P = JSON.parse(ler('dados/parametros.json'));
 const perto = (a, b, tol = 0.011) => assert.ok(Math.abs(a - b) <= tol, `${a} deveria ser ${b}`);
 
@@ -174,4 +174,113 @@ test('nota digitada à mão', () => {
   assert.equal(n.valorNota, 1500);
   assert.equal(n.itens[0].iss, 50); perto(n.itens[0].pis + n.itens[0].cofins, 36.5);
   assert.equal(n.itens[1].ncm, '10063021'); assert.equal(n.itens[1].icms, 90); perto(n.itens[1].pis + n.itens[1].cofins, 37.93);
+});
+
+// ---------- melhorias ----------
+test('insumo agropecuário fica em segundo plano quando há outro tratamento', () => {
+  const dip = sugerir(base, { tipo: 'bem', ncm: '30049069' });
+  assert.deepEqual(dip.filter(x => !x.secundaria).map(x => x.classe).sort(), ['200009', '200032']);
+  assert.deepEqual(dip.filter(x => x.secundaria).map(x => x.classe), ['200038']);
+  assert.equal(dip.at(-1).classe, '200038');
+  // Fertilizante: o Anexo IX é o único caminho, então não é secundário e pede confirmação.
+  const ureia = sugerir(base, { tipo: 'bem', ncm: '31021010' });
+  assert.equal(ureia[0].classe, '200038'); assert.equal(ureia[0].secundaria, false);
+  const n = classificarNota(base, { itens: [{ tipo: 'bem', ncm: '31021010' }, { tipo: 'bem', ncm: '34025000' }] });
+  assert.deepEqual(n.itens.map(i => i.confirmado), [false, true]);
+});
+
+test('decisões lembradas por NCM e por serviço', () => {
+  assert.equal(chaveDecisao({ tipo: 'bem', ncm: '10063021' }), 'n:10063021');
+  assert.equal(chaveDecisao({ tipo: 'servico', nbs: '113011000', cTribNac: '171401' }), 's:113011000');
+  assert.equal(chaveDecisao({ tipo: 'servico', cTribNac: '171401' }), 't:171401');
+  const dec = { 'n:10063021': '200003', 'n:34011190': '000001', 'n:99999999': '999999' };
+  const n = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml')), dec);
+  assert.deepEqual(n.itens.map(i => i.classe), ['200003', '000001', '000001', '000001']);
+  assert.deepEqual(n.itens.map(i => i.origemClasse), ['lembrada', 'regra geral', 'lembrada', 'regra geral']);
+  assert.ok(n.itens.every(i => i.confirmado));
+});
+
+test('Simples Nacional: estimativa do tributo de hoje e volta ao original', () => {
+  const n = notaManual({ itens: [{ descricao: 'Produto', ncm: '34025000', valor: 1000 }, { descricao: 'Serviço', tipo: 'servico', valor: 2000 }] });
+  aplicarSimples(n, 8, 50);
+  const [a, b] = n.itens;
+  perto(a.icms + a.pis + a.cofins, 40); perto(a.icms, 27.6); assert.equal(a.iss, 0);
+  perto(b.iss + b.pis + b.cofins, 80); assert.equal(b.icms, 0);
+  aplicarSimples(n, 10, 40); perto(a.icms + a.pis + a.cofins, 40);
+  aplicarSimples(n, 0);
+  assert.equal(a.icms + a.pis + a.cofins + b.iss, 0); assert.equal(n.simples, null);
+});
+
+test('crédito das compras e IBS/CBS a recolher', () => {
+  const n = classificarNota(base, notaManual({ itens: [{ descricao: 'X', ncm: '34025000', valor: 1000 }] }));
+  const t = calcularTudo([n], base, P);
+  const rec = estimarRecolhimento(t, 60);
+  const r33 = rec.at(-1);
+  perto(r33.debito, 265); perto(r33.compras, 600); perto(r33.creditoCompras, 159); perto(r33.aRecolher, 106);
+  assert.equal(rec[0].creditoCompras, 0); // 2026 é teste
+  perto(rec[1].aRecolher, 1000 * 0.113 * 0.4);
+  const tudo = estimarRecolhimento(t, 100).at(-1);
+  assert.equal(tudo.aRecolher, 0); assert.equal(tudo.saldoCredor, 0);
+  // Item com alíquota zero e compras tributadas: fica saldo credor.
+  const z = classificarNota(base, notaManual({ itens: [{ descricao: 'Arroz', ncm: '10063021', valor: 1000 }] }));
+  z.itens[0].classe = '200003';
+  const rz = estimarRecolhimento(calcularTudo([z], base, P), 50).at(-1);
+  assert.equal(rz.aRecolher, 0); perto(rz.saldoCredor, 132.5);
+});
+
+test('consolidado por produto, cliente e tratamento', () => {
+  const a = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml')));
+  const b = classificarNota(base, lerNota(ler('exemplos/nfe-supermercado-ficticia.xml')));
+  assert.equal(b.itens.length, 10); assert.equal(b.valorNota, 13156);
+  const porTrat = consolidar([a, b], base, P, 2033, 'mesmaNota', {}, x => ({ chave: x.classe.c, rotulo: x.classe.c }));
+  assert.equal(porTrat.length, 1); assert.equal(porTrat[0].itens, 14); assert.equal(porTrat[0].notas, 2);
+  perto(porTrat[0].valor, 4800 + 13092); perto(porTrat[0].futuro, (4800 + 13092) * 0.265, 0.05);
+  const porCli = consolidar([a, b], base, P, 2033, 'mesmaNota', {}, x => ({ chave: x.nota.destinatario.doc, rotulo: x.nota.destinatario.nome }));
+  assert.equal(porCli.length, 2); assert.match(porCli[0].rotulo, /Boa Praça/);
+  const porProd = consolidar([a, b], base, P, 2033, 'mesmaNota', {}, x => ({ chave: x.item.ncm, rotulo: x.item.descricao }));
+  assert.equal(porProd.find(g => g.rotulo.startsWith('Detergente')).itens, 2); // mesmo NCM nas duas notas
+  perto(porProd.reduce((s2, g) => s2 + g.dif, 0), porTrat[0].dif, 0.1);
+});
+
+test('nota de teste do supermercado: sugestões, ST, IPI e seletivo', () => {
+  const n = classificarNota(base, lerNota(ler('exemplos/nfe-supermercado-ficticia.xml')));
+  const sug = n.itens.map(i => i.sugestoes.filter(s => !s.secundaria).map(s => s.classe).sort().join('+'));
+  assert.deepEqual(sug, ['200003', '200014', '200034', '200034', '200035', '200013+200035', '200009+200032', '', '', '']);
+  assert.equal(n.itens[7].seletivo.grupo, 'Bebidas alcoólicas');
+  assert.equal(n.itens[9].ipi, 64); assert.equal(n.itens[8].valor, 860);
+  assert.ok(n.avisos.some(a => /substituição tributária/.test(a)));
+});
+
+test('conferência do IBS/CBS já destacado na nota', () => {
+  const xml = (ncm, cst, cls, vbc, vcbs, vibs) => `<NFe><infNFe Id="NFe3"><ide><mod>55</mod><dhEmi>2026-08-10T10:00:00-03:00</dhEmi></ide><det nItem="1"><prod><xProd>P</xProd><NCM>${ncm}</NCM><vProd>1000.00</vProd></prod>
+  <imposto><ICMS><ICMS00><CST>00</CST><vICMS>180.00</vICMS></ICMS00></ICMS><PIS><PISAliq><vPIS>13.53</vPIS></PISAliq></PIS><COFINS><COFINSAliq><vCOFINS>62.32</vCOFINS></COFINSAliq></COFINS>
+  <IBSCBS><CST>${cst}</CST><cClassTrib>${cls}</cClassTrib><gIBSCBS><vBC>${vbc}</vBC><gIBSUF><pIBSUF>0.10</pIBSUF><vIBSUF>${vibs}</vIBSUF></gIBSUF><vIBS>${vibs}</vIBS><gCBS><pCBS>0.90</pCBS><vCBS>${vcbs}</vCBS></gCBS></gIBSCBS></IBSCBS></imposto></det></infNFe></NFe>`;
+  const conf = (...a) => { const n = classificarNota(base, lerNota(xml(...a))); return conferirDestaque(base, n.itens[0], P); };
+  // Detergente na regra geral, tudo certo.
+  let r = conf('34025000', '000', '000001', '744.15', '6.70', '0.74');
+  assert.equal(r.length, 1); assert.equal(r[0].nivel, 'ok');
+  // Detergente classificado como cesta básica: NCM fora da lista.
+  r = conf('34025000', '200', '200003', '744.15', '0.00', '0.00');
+  assert.ok(r.some(x => /não está na lista/.test(x.texto)));
+  // Arroz na regra geral: há tratamento possível.
+  r = conf('10063021', '000', '000001', '744.15', '6.70', '0.74');
+  assert.ok(r.some(x => /tratamento possível/.test(x.texto)));
+  // Base sem tirar o ICMS e CST que não bate.
+  r = conf('34025000', '200', '000001', '1000.00', '9.00', '1.00');
+  assert.ok(r.some(x => /Base do IBS\/CBS informada/.test(x.texto)));
+  assert.ok(r.some(x => /CST 200 não corresponde/.test(x.texto)));
+  // CBS destacada a maior.
+  r = conf('34025000', '000', '000001', '744.15', '9.00', '0.74');
+  assert.ok(r.some(x => /CBS destacada/.test(x.texto)));
+  // Nota sem o grupo não gera achado.
+  assert.deepEqual(conferirDestaque(base, { ncm: '34025000' }, P), []);
+});
+
+test('serviços: sugestão pela NBS da tabela oficial e pelo código nacional', () => {
+  const s = sugerir(base, { tipo: 'servico', nbs: '122012000' }); // ensino fundamental
+  assert.equal(s[0].classe, '200028'); assert.match(s[0].origem, /NBS 122012000/);
+  assert.equal(sugerir(base, { tipo: 'servico', nbs: '123011100' })[0].classe, '200029'); // serviços cirúrgicos
+  const adv = sugerir(base, { tipo: 'servico', nbs: '113011000', cTribNac: '171401' });
+  assert.deepEqual(adv.map(x => x.classe), ['200052']);
+  assert.deepEqual(sugerir(base, { tipo: 'servico', nbs: '999999999' }), []);
 });

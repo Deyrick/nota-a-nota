@@ -169,12 +169,27 @@ tbody tr.destaque td { font-weight: 600; background: var(--acento-fraco); }
 .fundamento:first-child { border-top: none; padding-top: 0; }
 ul.premissas { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 14.5px; }
 
+/* Melhorias: Simples, outras possibilidades, conferência do destaque, relatório */
+.simples { border-top: 1px dashed var(--filete); padding-top: 12px; display: grid; gap: 8px; }
+details.outras > summary { cursor: pointer; font-size: 14px; color: var(--acento); padding: 4px 0; }
+details.outras[open] { display: grid; gap: 8px; }
+.alerta.bom { border-color: var(--ok); background: var(--ok-fundo); color: var(--ok); }
+.rel-cab { display: flex; justify-content: space-between; gap: 16px; align-items: flex-end; border-bottom: 2px solid var(--tinta); padding-bottom: 10px; }
+.rel-cab h3 { font-size: 20px; margin-top: 2px; }
+.relatorio .corpo { gap: 14px; }
+.relatorio p { max-width: 70ch; }
+.abas { scrollbar-width: thin; }
+
 /* Rodapé e aviso */
 .rodape { padding-top: 16px; padding-bottom: 40px; display: grid; gap: 8px; font-size: 13px; color: var(--tinta-2); border-top: 1px solid var(--filete); }
 .aviso { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); background: var(--tinta); color: var(--folha); padding: 10px 16px; border-radius: 4px; font-size: 14.5px; max-width: calc(100% - 32px); z-index: 10; }
 
 @media print {
   .topo, .passos, .acoes, .rodape p:last-child, .abas, .seg, .aviso { display: none !important; }
+  body[data-aba="rel"] .so-tela, body[data-aba="rel"] .rodape, body[data-aba="rel"] main > .alerta { display: none !important; }
+  .relatorio { border: none !important; }
+  .rolagem { overflow: visible !important; }
+  table { font-size: 11.5px; }
   body { background: #fff; }
   .folha { box-shadow: none; break-inside: avoid; }
 }

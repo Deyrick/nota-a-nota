@@ -100,3 +100,26 @@ export function detalharItens(notas, base, p, ano, modo, cenario) {
     return { nota: n, item, classe, hoje: item.icms + item.iss + item.pis + item.cofins, r: calcularItem(item, classe, p, ano, modo, cenario) };
   }));
 }
+
+// Estimativa do IBS/CBS que a empresa recolhe: débito das vendas menos crédito das compras.
+// pctCompras: de cada R$ 100 faturados (sem IBS/CBS), quanto vai para compras que dão crédito.
+// Simplificação declarada: as compras são tratadas como tributadas pela alíquota padrão do ano.
+export function estimarRecolhimento(t, pctCompras) {
+  return t.anos.map(a => {
+    const compras = a.base * (pctCompras / 100);
+    const credito = a.aliq.teste ? 0 : compras * (a.aliq.cbs + a.aliq.ibs) / 100;
+    return { ano: a.ano, debito: a.novos, compras: r2(compras), creditoCompras: r2(credito), aRecolher: r2(Math.max(0, a.novos - credito)), saldoCredor: r2(Math.max(0, credito - a.novos)) };
+  });
+}
+
+// Agrupa os itens por uma chave (produto, cliente, tratamento...) comparando hoje com um ano.
+export function consolidar(notas, base, p, ano, modo, cenario, chaveDe) {
+  const grupos = new Map();
+  for (const x of detalharItens(notas, base, p, ano, modo, cenario)) {
+    const { chave, rotulo, detalhe } = chaveDe(x);
+    const g = grupos.get(chave) || { rotulo, detalhe, itens: 0, notas: new Set(), valor: 0, hoje: 0, futuro: 0, novos: 0 };
+    g.itens++; g.notas.add(x.nota.id); g.valor += x.item.valor; g.hoje += x.hoje; g.futuro += x.r.tributo; g.novos += x.r.novos;
+    grupos.set(chave, g);
+  }
+  return [...grupos.values()].map(g => ({ ...g, notas: g.notas.size, valor: r2(g.valor), hoje: r2(g.hoje), futuro: r2(g.futuro), dif: r2(g.futuro - g.hoje) })).sort((a, b) => b.valor - a.valor);
+}

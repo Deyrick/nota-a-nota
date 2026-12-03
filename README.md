@@ -10,6 +10,17 @@ Feito para a Letícia. Roda inteiro no navegador: nenhuma nota sai do computador
 2. **Conferência.** Para cada item, procura o NCM nos anexos da LC 214/2025 e indica o tratamento possível (alíquota zero, redução de 60%, 30%...), com o cClassTrib, o CST e o artigo da lei. Quem confirma é a pessoa: a base indica o caminho, as condições da lei são conferidas por quem assina. Se a nota já traz o grupo `IBSCBS`, o cClassTrib informado é respeitado.
 3. **Resultado.** Tributo ano a ano (2026 a 2033), preço e sobra da empresa, comparação por item e os fundamentos usados. Duas leituras: mantendo o preço da nota ou mantendo a sobra da empresa (gross-up). Dá para copiar o resumo, baixar CSV e imprimir.
 
+### Recursos
+
+- **Sugestões em dois níveis.** Tratamentos que dependem do uso do produto (insumo agropecuário, Anexo IX) ficam recolhidos quando o item tem outro caminho mais provável.
+- **Decisões lembradas.** O que você confirma para um NCM ou serviço fica guardado no navegador e é reaplicado nas próximas notas. Dá para esquecer tudo na tela de conferência.
+- **Conferência do destaque.** Se a nota já traz IBS e CBS (grupo `IBSCBS`), o app confere se o cClassTrib bate com o NCM, se o CST corresponde e se base e valores fecham.
+- **Simples Nacional.** Para emitente do Simples, informe a alíquota efetiva do DAS e a parte dela que é tributo sobre consumo para estimar o embutido de hoje.
+- **Crédito das compras.** Na aba Preço e sobra, informe quanto do faturamento vai para compras com crédito e veja a estimativa de IBS/CBS a recolher.
+- **Consolidado.** Envie as notas de um período e veja o total por produto, cliente, tratamento ou nota.
+- **Relatório.** Página pronta para imprimir ou salvar em PDF, com o nome do escritório e do cliente.
+- **Serviços pela NBS.** Usa as listas de NBS da base oficial.
+
 ## Como rodar
 
 Não tem etapa de build nem dependências.
@@ -33,6 +44,7 @@ O app precisa ser aberto por um servidor web (os dados são carregados com `fetc
 | --- | --- | --- |
 | `dados/cclasstrib.json` | As 170 classificações tributárias (cClassTrib), com redução, crédito e artigo | Dados abertos da Calculadora da Reforma Tributária do Consumo, da Receita Federal (base V0074, de 26/11/2026) |
 | `dados/ncm-tratamentos.json` | NCM por tratamento: Anexos I, IV a IX, XII, XIII, XV e XVII, e arts. 133, 146 e 147 | LC 214/2025, texto consolidado com a LC 227/2026, conferido em 03/12/2026 |
+| `dados/nbs-tratamentos.json` | NBS aceitas pelas 6 classificações com lista fechada (educação, saúde, insumos agropecuários, cultura, soberania e segurança cibernética) | Dados abertos da Calculadora da Receita, consultados em 03/12/2026 |
 | `dados/parametros.json` | Alíquotas e cronograma da transição | LC 214/2025, EC 132/2023 e alíquota de referência da CBS publicada na calculadora da Receita |
 
 Para atualizar a tabela oficial e a alíquota da CBS:
@@ -61,7 +73,10 @@ São quatro requisições à API da Receita. Não rode em laço: o serviço bloq
 - A correspondência NCM → tratamento é feita pelo início do código, como no texto da lei. Vários tratamentos dependem do produto exato ou de condições (registro na Anvisa, destinação, tipo de comprador). Por isso o app nunca aplica desconto sozinho.
 - Os anexos de dispositivos médicos e de acessibilidade listam produtos específicos dentro de NCMs genéricos: o app só avisa que pode haver tratamento.
 - Fora do cálculo: Imposto Seletivo (o app só sinaliza o produto), IPI, ICMS-ST, regimes com alíquota própria (combustíveis, serviços financeiros, planos de saúde, imóveis...) e a apuração do Simples Nacional. Para emitente do Simples, a simulação mostra como ficaria no regime regular.
-- Serviços: a sugestão usa o código de tributação nacional da NFS-e para poucas atividades (advocacia, contabilidade, engenharia, educação, saúde). Para os demais, escolha a classificação na lista.
+- Serviços: na base oficial, só 6 classificações com redução têm lista fechada de NBS. As outras (profissões regulamentadas, hotelaria, transporte, imóveis...) aceitam qualquer NBS e dependem de quem presta o serviço, então o app as oferece na lista para escolha, sem sugerir sozinho. Para advocacia, contabilidade, engenharia, administração e economia há sugestão pelo código de tributação nacional.
+- Simples Nacional: a estimativa divide a parcela de consumo do DAS em cerca de 69% de ICMS ou ISS e 31% de PIS/Cofins, uma aproximação dos Anexos I e III.
+- Crédito das compras: a estimativa trata todas as compras como tributadas pela alíquota padrão.
+- `npm run atualizar-base` não atualiza as listas de NBS nem as de NCM.
 - NFS-e fora do padrão nacional (layouts municipais antigos) não são lidas: use a nota digitada.
 
 ## Estrutura
@@ -75,7 +90,7 @@ js/classificacao.js   sugestão de tratamento por NCM
 js/calculo.js         motor da transição 2026-2033
 js/app.js             telas
 dados/                base oficial e parâmetros
-exemplos/             duas notas fictícias
+exemplos/             três notas fictícias
 scripts/              atualização da base
 testes/               testes automatizados
 ```
