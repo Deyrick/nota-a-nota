@@ -7,6 +7,7 @@
 //  - 2029 a 2032: ICMS e ISS caem para 90%, 80%, 70% e 60%; o IBS sobe na mesma proporção.
 //  - 2033: ICMS e ISS extintos; IBS e CBS cheios.
 import { modoCalculo } from './classificacao.js';
+import { partilha } from './simples.js';
 
 const r2 = v => Math.round((v + Number.EPSILON) * 100) / 100;
 
@@ -22,7 +23,36 @@ export function aliquotasDoAno(p, ano, cenario = {}) {
 // Calcula um item em um ano. "modo":
 //  'mesmaNota' -> mantém o preço da nota de hoje (o valor que a empresa cobra antes de IBS/CBS).
 //  'mesmaSobra' -> recalcula o preço para a empresa ficar com o mesmo valor líquido de hoje (gross-up).
+// Divisão do IBS entre Estado e Município, como a calculadora da Receita faz (cada parte é
+// arredondada em separado). 2026: 0,1% estadual. 2027 e 2028: 0,05% + 0,05%.
+// De 2029 em diante a divisão ainda não foi fixada: o IBS é arredondado inteiro.
+function partesIbs(ano, pIbs) {
+  if (ano <= 2026) return [pIbs, 0];
+  if (ano <= 2028) return [pIbs / 2, pIbs / 2];
+  return [pIbs, 0];
+}
+
+// Item de emitente que fica no Simples Nacional: tudo está dentro do DAS, pela tabela do ano.
+// O preço não muda, e o crédito de quem compra é o IBS e a CBS efetivamente pagos no DAS.
+function calcularItemSimples(item, p, ano) {
+  const s = partilha(p.simples, item.simples.anexo, item.simples.rbt12, ano);
+  const V = item.valor;
+  const icmsIss = r2(V * s.dentro / 100), pisCofins = r2(V * s.pisCofins / 100);
+  const cbs = r2(V * s.cbs / 100), ibs = r2(V * s.ibs / 100);
+  const tributo = icmsIss + pisCofins + cbs + ibs;
+  return {
+    ano, preco: V, base: V, icmsIss, pisCofins, cbs, ibs, pCbs: s.cbs, pIbs: s.ibs, teste: false,
+    antigos: icmsIss + pisCofins, novos: cbs + ibs, tributo, total: V, credito: cbs + ibs,
+    sobra: V - tributo, foraDoCalculo: false, noSimples: true, efetiva: s.efetiva,
+  };
+}
+
+// Calcula um item em um ano. "modo":
+//  'mesmaNota' -> mantém o preço da nota de hoje (o valor que a empresa cobra antes de IBS/CBS).
+//  'mesmaSobra' -> recalcula o preço para a empresa ficar com o mesmo valor líquido de hoje (gross-up).
+// Os valores de CBS e IBS são arredondados por item, em centavos, como na calculadora da Receita.
 export function calcularItem(item, classe, p, ano, modo = 'mesmaNota', cenario) {
+  if (item.simples && p.simples) return calcularItemSimples(item, p, ano);
   const a = aliquotasDoAno(p, ano, cenario);
   const V = item.valor;
   const dentro0 = item.icms + item.iss;            // ICMS/ISS por dentro, hoje
@@ -31,34 +61,37 @@ export function calcularItem(item, classe, p, ano, modo = 'mesmaNota', cenario) 
   let preco, icmsIss, pisCofins;
   if (modo === 'mesmaSobra' && V > 0) {
     const aliqDentro = (dentro0 / V) * a.fator + (a.pisCofins ? pc0 / V : 0);
-    preco = liquido0 / (1 - aliqDentro);
-    icmsIss = preco * (dentro0 / V) * a.fator;
-    pisCofins = a.pisCofins ? preco * (pc0 / V) : 0;
+    preco = r2(liquido0 / (1 - aliqDentro));
+    icmsIss = r2(preco * (dentro0 / V) * a.fator);
+    pisCofins = a.pisCofins ? r2(preco - icmsIss - liquido0) : 0;
+    if (!a.pisCofins) icmsIss = r2(preco - liquido0);
   } else {
     preco = V;
-    icmsIss = dentro0 * a.fator;
+    icmsIss = r2(dentro0 * a.fator);
     pisCofins = a.pisCofins ? pc0 : 0;
   }
-  const base = Math.max(0, preco - icmsIss - pisCofins);
+  const base = Math.max(0, r2(preco - icmsIss - pisCofins));
   const m = modoCalculo(classe);
   const redCbs = m === 'zero' ? 100 : classe?.rc ?? 0;
   const redIbs = m === 'zero' ? 100 : classe?.ri ?? 0;
   const pCbs = a.cbs * (1 - redCbs / 100);
   const pIbs = a.ibs * (1 - redIbs / 100);
-  const cbs = base * pCbs / 100;
-  const ibs = base * pIbs / 100;
+  const cbs = r2(base * pCbs / 100);
+  const [pUf, pMun] = partesIbs(ano, pIbs);
+  const ibsUf = r2(base * pUf / 100), ibsMun = r2(base * pMun / 100);
+  const ibs = r2(ibsUf + ibsMun);
   // Em 2026 o IBS/CBS de teste é destacado mas compensado: não soma ao que se paga.
-  const novos = a.teste ? 0 : cbs + ibs;
+  const novos = a.teste ? 0 : r2(cbs + ibs);
   const credito = classe?.cr && m !== 'zero' ? novos : 0;
   return {
-    ano, preco, base, icmsIss, pisCofins, cbs, ibs, pCbs, pIbs,
+    ano, preco, base, icmsIss, pisCofins, cbs, ibs, ibsUf, ibsMun, pCbs, pIbs,
     teste: a.teste,
-    antigos: icmsIss + pisCofins,
+    antigos: r2(icmsIss + pisCofins),
     novos,
-    tributo: icmsIss + pisCofins + novos,
-    total: preco + novos,               // quanto o comprador desembolsa (sem IPI/ST)
+    tributo: r2(icmsIss + pisCofins + novos),
+    total: r2(preco + novos),           // quanto o comprador desembolsa (sem IPI/ST)
     credito,                            // IBS/CBS que um comprador contribuinte recupera
-    sobra: preco - icmsIss - pisCofins, // o que fica com a empresa
+    sobra: r2(preco - icmsIss - pisCofins), // o que fica com a empresa
     foraDoCalculo: m === 'fora',
   };
 }
@@ -101,14 +134,13 @@ export function detalharItens(notas, base, p, ano, modo, cenario) {
   }));
 }
 
-// Estimativa do IBS/CBS que a empresa recolhe: débito das vendas menos crédito das compras.
-// pctCompras: de cada R$ 100 faturados (sem IBS/CBS), quanto vai para compras que dão crédito.
-// Simplificação declarada: as compras são tratadas como tributadas pela alíquota padrão do ano.
-export function estimarRecolhimento(t, pctCompras) {
-  return t.anos.map(a => {
-    const compras = a.base * (pctCompras / 100);
-    const credito = a.aliq.teste ? 0 : compras * (a.aliq.cbs + a.aliq.ibs) / 100;
-    return { ano: a.ano, debito: a.novos, compras: r2(compras), creditoCompras: r2(credito), aRecolher: r2(Math.max(0, a.novos - credito)), saldoCredor: r2(Math.max(0, credito - a.novos)) };
+// IBS/CBS que a empresa recolhe: débito das notas de venda menos crédito das notas de compra,
+// item a item. Sem percentuais presumidos: o crédito vem das próprias notas de compra.
+export function apurar(tVendas, tCompras) {
+  return tVendas.anos.map((v, i) => {
+    const c = tCompras.anos[i];
+    const debito = v.aliq.teste ? 0 : v.novos, credito = c.aliq.teste ? 0 : c.credito;
+    return { ano: v.ano, debito, compras: c.preco, credito, aRecolher: r2(Math.max(0, debito - credito)), saldoCredor: r2(Math.max(0, credito - debito)) };
   });
 }
 

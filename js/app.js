@@ -1,7 +1,8 @@
 // Interface do Nota a Nota. Sem framework: estado em memória + render por etapa.
-import { lerNota, notaManual, aplicarSimples } from './nota.js';
+import { lerNota, notaManual } from './nota.js';
+import { aplicarSimples, partilha } from './simples.js';
 import { prepararBase, classificarNota, modoCalculo, conferirDestaque, chaveDecisao, REGRA_GERAL } from './classificacao.js';
-import { calcularTudo, detalharItens, aliquotasDoAno, consolidar, estimarRecolhimento } from './calculo.js';
+import { calcularTudo, detalharItens, aliquotasDoAno, consolidar, apurar } from './calculo.js';
 
 const $app = document.getElementById('app');
 const brl = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
@@ -22,7 +23,7 @@ function gravarLocal(k, v) { try { localStorage.setItem('nn:' + k, JSON.stringif
 const S = {
   passo: 1, notas: [], erros: [], soPendentes: false,
   modo: 'mesmaNota', aba: 'anos', anoSel: 2033, anoItens: 2033, cenario: {},
-  dimCons: 'produto', pctCompras: 0,
+  dimCons: 'produto',
   decisoes: lerLocal('decisoes', {}), escritorio: lerLocal('escritorio', ''), cliente: '',
 };
 let base, P;
@@ -33,6 +34,9 @@ function avisar(msg) {
   el.textContent = msg; el.hidden = false;
   clearTimeout(avisar.t); avisar.t = setTimeout(() => (el.hidden = true), 3200);
 }
+const vendas = () => S.notas.filter(n => n.papel !== 'compra');
+const compras = () => S.notas.filter(n => n.papel === 'compra');
+const ehSimples = n => [1, 4].includes(n.emitente.crt);
 const todosItens = () => S.notas.flatMap(n => n.itens.map(it => ({ n, it })));
 const pendentes = () => todosItens().filter(x => !x.it.confirmado).length;
 const tribHoje = n => n.itens.reduce((s, i) => s + i.icms + i.iss + i.pis + i.cofins, 0);
@@ -47,7 +51,7 @@ function rotuloClasse(c) {
 }
 
 function adicionarNota(nota, exemplo = false) {
-  if (S.notas.some(n => n.id === nota.id)) return false;
+  if (S.notas.some(n => n.id === nota.id && !(n.exemplo && !exemplo))) return false;
   if (!exemplo) S.notas = S.notas.filter(n => !n.exemplo);
   nota.exemplo = exemplo;
   classificarNota(base, nota, S.decisoes);
@@ -107,14 +111,21 @@ function htmlNota(n) {
         <div class="campo"><span class="rotulo">Conferência</span><span>${pend ? `<span class="tag atencao">${pend} ${pend === 1 ? 'item pede' : 'itens pedem'} confirmação</span>` : '<span class="tag ok">Sem pendências</span>'}</span></div>
       </div>
       ${n.avisos.map(a => `<p class="alerta">${esc(a)}</p>`).join('')}
-      ${[1, 4].includes(n.emitente.crt) ? `<div class="simples">
-        <span class="rotulo">Simples Nacional: estimar o tributo de hoje</span>
+      <div class="acoes"><span class="rotulo">Esta nota é uma</span>
+        <div class="seg" role="group" aria-label="Papel da nota">
+          <button type="button" data-acao="papel" data-papel="venda" data-id="${esc(n.id)}" aria-pressed="${n.papel !== 'compra'}">Venda</button>
+          <button type="button" data-acao="papel" data-papel="compra" data-id="${esc(n.id)}" aria-pressed="${n.papel === 'compra'}">Compra (gera crédito)</button>
+        </div></div>
+      ${ehSimples(n) ? (() => {
+        const pt = n.simples ? partilha(P.simples, n.simples.anexo, n.simples.rbt12, 2026) : null;
+        return `<div class="simples">
+        <span class="rotulo">Simples Nacional: cálculo pela tabela da lei</span>
         <div class="cenario">
-          <label>Alíquota efetiva do DAS (%)<input inputmode="decimal" data-acao="simples" data-campo="efetiva" data-id="${esc(n.id)}" id="sn-e-${esc(n.id)}" placeholder="Ex.: 8,5" value="${n.simples ? String(n.simples.efetiva).replace('.', ',') : ''}"></label>
-          <label>Parte do DAS que é ICMS/ISS, PIS e Cofins (%)<input inputmode="decimal" data-acao="simples" data-campo="parcela" data-id="${esc(n.id)}" id="sn-p-${esc(n.id)}" value="${String(n.simples?.parcelaConsumo ?? 50).replace('.', ',')}"></label>
+          <label>Anexo da atividade<select class="classe" data-acao="simples" data-id="${esc(n.id)}" id="sn-a-${esc(n.id)}"><option value="">Escolha…</option>${Object.entries(P.simples.anexos).map(([k, a]) => `<option value="${k}" ${(n.snForm?.anexo ?? n.simples?.anexo) === k ? 'selected' : ''}>Anexo ${k}: ${esc(a.nome)}</option>`).join('')}</select></label>
+          <label>Receita bruta dos últimos 12 meses (R$)<input inputmode="decimal" data-acao="simples" data-id="${esc(n.id)}" id="sn-r-${esc(n.id)}" placeholder="Ex.: 900.000,00" value="${esc(n.snForm?.rbt ?? (n.simples ? n.simples.rbt12.toLocaleString('pt-BR', { minimumFractionDigits: 2 }) : ''))}"></label>
         </div>
-        <span class="suave" style="font-size:13px">${n.simples ? `Estimativa aplicada: ${R(t)} de tributo sobre consumo embutido hoje.` : 'Sem esses dados a nota aparece sem tributo hoje. Nos Anexos I e III, perto de metade do DAS é tributo sobre consumo.'}</span>
-      </div>` : ''}
+        <span class="suave" style="font-size:13px">${pt ? `${pt.faixa}ª faixa, alíquota efetiva de ${aliq(pt.efetiva)}. Hoje, dentro do DAS: ${['III', 'IV', 'V'].includes(n.simples.anexo) ? 'ISS' : 'ICMS'} de ${aliq(pt.dentro)} e PIS/Cofins de ${aliq(pt.pisCofins)} da receita${pt.teto ? ' (ISS no teto de 5%)' : ''}.` : 'Informe o anexo e a receita bruta acumulada (RBT12) do PGDAS. Com eles, a alíquota efetiva e a parte de cada tributo saem da tabela da LC 123, ano a ano até 2033.'}</span>
+      </div>`; })() : ''}
     </div>
   </article>`;
 }
@@ -311,18 +322,23 @@ function abaPreco(t) {
 }
 
 function painelCompras(t) {
-  const rec = S.pctCompras > 0 ? estimarRecolhimento(t, S.pctCompras) : null;
-  return `<div class="folha"><div class="corpo">
-    <span class="rotulo">Quanto a empresa recolhe de IBS e CBS</span>
-    <div class="cenario"><label>De cada R$ 100 faturados, quanto vai para compras que dão crédito? (R$)
-      <input id="pct-compras" inputmode="decimal" placeholder="Ex.: 60" value="${S.pctCompras ? String(S.pctCompras).replace('.', ',') : ''}"></label></div>
-    <span class="suave" style="font-size:13.5px">Mercadorias para revenda, insumos, energia, aluguel, fretes e serviços tomados de fornecedores do regime regular. Folha de pagamento não dá crédito.</span>
-    ${rec ? `<div class="rolagem"><table>
-      <thead><tr><th>Ano</th><th>Débito nas vendas</th><th>Compras com crédito</th><th>Crédito estimado</th><th>A recolher</th></tr></thead>
-      <tbody>${rec.filter(r => r.ano > 2026).map(r => `<tr class="${r.ano === 2033 ? 'destaque' : ''}"><td>${r.ano}</td><td>${R(r.debito)}</td><td>${R(r.compras)}</td><td>${R(r.creditoCompras)}</td><td>${R(r.aRecolher)}${r.saldoCredor > 0 ? ` <span class="suave">(saldo credor de ${R(r.saldoCredor)})</span>` : ''}</td></tr>`).join('')}</tbody>
-    </table></div>
-    <span class="suave" style="font-size:13.5px">Estimativa: trata as compras como tributadas pela alíquota padrão do ano. Compras com alíquota reduzida ou de fornecedores do Simples geram menos crédito.</span>` : ''}
-  </div></div>`;
+  const cs = compras();
+  const semDados = cs.filter(n => ehSimples(n) && !n.simples);
+  const validas = cs.filter(n => !semDados.includes(n));
+  const vendedorSimples = vendas().some(n => n.simples);
+  let corpo;
+  if (vendedorSimples) corpo = '<span class="suave" style="font-size:13.5px">Há nota de venda calculada dentro do Simples Nacional: no DAS não há apuração de crédito, então este quadro não se aplica a ela.</span>';
+  else if (!cs.length) corpo = '<span class="suave" style="font-size:13.5px">Para ver quanto a empresa recolhe, envie também as notas de compra do período (mercadorias, insumos, energia, fretes, serviços tomados) e marque cada uma como "Compra" na primeira etapa. O crédito é calculado item a item, sem percentual presumido.</span>';
+  else {
+    const rec = apurar(t, calcularTudo(validas, base, P, S.modo, S.cenario));
+    corpo = `<span class="suave" style="font-size:13.5px">${validas.length} ${validas.length === 1 ? 'nota de compra' : 'notas de compra'}, ${R(validas.reduce((a, n) => a + valorItens(n), 0))}. O crédito é o IBS e a CBS de cada item comprado, conforme a classificação conferida.</span>
+    ${semDados.length ? `<p class="alerta">${semDados.length} ${semDados.length === 1 ? 'nota de compra é de fornecedor' : 'notas de compra são de fornecedores'} do Simples sem anexo e receita informados. O crédito dessas compras é o IBS e a CBS pagos no DAS do fornecedor: informe os dados no cartão da nota para entrar na conta.</p>` : ''}
+    <div class="rolagem"><table>
+      <thead><tr><th>Ano</th><th>Débito nas vendas</th><th>Crédito nas compras</th><th>A recolher</th><th>Saldo credor</th></tr></thead>
+      <tbody>${rec.filter(r => r.ano > 2026).map(r => `<tr class="${r.ano === 2033 ? 'destaque' : ''}"><td>${r.ano}</td><td>${R(r.debito)}</td><td>${R(r.credito)}</td><td>${R(r.aRecolher)}</td><td>${R(r.saldoCredor)}</td></tr>`).join('')}</tbody>
+    </table></div>`;
+  }
+  return `<div class="folha"><div class="corpo"><span class="rotulo">Quanto a empresa recolhe de IBS e CBS</span>${corpo}</div></div>`;
 }
 
 const DIMS = {
@@ -336,7 +352,7 @@ const seletorAno = () => `<label class="filtro">Comparar hoje com
 
 function abaConsolidado() {
   const [nome, fn] = DIMS[S.dimCons];
-  const g = consolidar(S.notas, base, P, S.anoItens, S.modo, S.cenario, fn);
+  const g = consolidar(vendas(), base, P, S.anoItens, S.modo, S.cenario, fn);
   const tot = g.reduce((a, x) => ({ valor: a.valor + x.valor, hoje: a.hoje + x.hoje, futuro: a.futuro + x.futuro }), { valor: 0, hoje: 0, futuro: 0 });
   return `<div class="acoes">
     <div class="seg" role="group" aria-label="Agrupar por">${Object.entries(DIMS).map(([k, [r]]) => `<button type="button" data-acao="dim" data-dim="${k}" aria-pressed="${S.dimCons === k}">${r}</button>`).join('')}</div>
@@ -352,7 +368,7 @@ function abaConsolidado() {
 
 function abaRelatorio(t) {
   const f = t.anos.at(-1);
-  const itens = detalharItens(S.notas, base, P, 2033, S.modo, S.cenario);
+  const itens = detalharItens(vendas(), base, P, 2033, S.modo, S.cenario);
   const a27 = aliquotasDoAno(P, 2027, S.cenario), a33 = aliquotasDoAno(P, 2033, S.cenario);
   const pend = pendentes();
   return `<div class="cenario so-tela">
@@ -386,7 +402,7 @@ function abaRelatorio(t) {
     <ul class="premissas">
       <li>CBS de ${aliq(a27.cbs)} e IBS de ${aliq(a27.ibs)} em 2027 e 2028; ${aliq(a33.cbs + a33.ibs)} somados em 2033. A alíquota de referência da CBS depende de resolução do Senado, e a do IBS de 2029 em diante ainda não foi fixada: o percentual de 2033 é uma hipótese.</li>
       <li>IBS e CBS são cobrados por fora. ICMS, ISS, PIS e Cofins não entram na base deles enquanto existirem (art. 12, § 2º, da LC 214/2025).</li>
-      <li>Tributo de hoje: ICMS, ISS, PIS e Cofins destacados nas notas${S.notas.some(n => n.simples) ? ', ou estimados a partir da alíquota efetiva do Simples Nacional' : ''}. IPI, ICMS-ST e Imposto Seletivo ficam fora da comparação.</li>
+      <li>Tributo de hoje: ICMS, ISS, PIS e Cofins destacados nas notas${S.notas.some(n => n.simples) ? ', ou calculados pela tabela do Simples Nacional (LC 123) com o anexo e a receita informados' : ''}. IPI, ICMS-ST e Imposto Seletivo ficam fora da comparação.</li>
       ${pend ? `<li>${pend} ${pend === 1 ? 'item ainda não teve' : 'itens ainda não tiveram'} o tratamento confirmado e ${pend === 1 ? 'foi calculado' : 'foram calculados'} pela regra geral.</li>` : ''}
     </ul>
     <p class="suave" style="font-size:13px">Estimativa para fins de planejamento, não cálculo oficial. Classificações conforme a tabela cClassTrib (base ${esc(base.tabela.versaoBase)}) e os anexos da LC 214/2025, sujeitas à conferência das condições legais.</p>
@@ -394,7 +410,7 @@ function abaRelatorio(t) {
 }
 
 function abaItens() {
-  const linhas = detalharItens(S.notas, base, P, S.anoItens, S.modo, S.cenario);
+  const linhas = detalharItens(vendas(), base, P, S.anoItens, S.modo, S.cenario);
   return `<div class="acoes">${seletorAno()}</div>
   <div class="rolagem folha"><table>
     <thead><tr><th>Item</th><th>Valor</th><th>Tributo hoje</th><th>Tributo em ${S.anoItens}</th><th>Diferença</th><th>CBS + IBS efetivos</th></tr></thead>
@@ -451,6 +467,7 @@ function manchete(t) {
   const p0 = t.hoje.pct, p33 = f.preco ? f.novos / f.preco : 0;
   const tudoCredito = f.novos > 0 && Math.abs(f.credito - f.novos) < 0.01;
   const ini = t.hoje.tributo > 0 ? `Hoje, <em>${pct(p0)}</em> de tributo embutido no preço.` : 'Hoje, esta nota não destaca tributo.';
+  if (vendas().length && vendas().every(n => n.simples)) return `${ini.replace('embutido no preço', 'sobre consumo dentro do DAS')} Em 2033, <em>${pct(f.preco ? f.tributo / f.preco : 0)}</em>, agora como IBS e CBS, ainda dentro do DAS e sem mudar o preço.`;
   const fim = f.novos > 0
     ? ` Em 2033, <em>${pct(p33)}</em> cobrados por fora${tudoCredito ? ', que o comprador contribuinte recupera como crédito' : f.credito > 0 ? ', em parte recuperados como crédito pelo comprador contribuinte' : ''}.`
     : ' Em 2033, sem IBS nem CBS a pagar nestes itens.';
@@ -458,7 +475,8 @@ function manchete(t) {
 }
 
 function viewResultado() {
-  const t = calcularTudo(S.notas, base, P, S.modo, S.cenario);
+  if (!vendas().length) return `<p class="alerta">Todas as notas estão marcadas como compra. Marque pelo menos uma como venda na primeira etapa. <button type="button" class="btn link" data-acao="ir" data-passo="1">Voltar às notas</button></p>`;
+  const t = calcularTudo(vendas(), base, P, S.modo, S.cenario);
   const f = t.anos.at(-1), a27 = t.anos.find(a => a.ano === 2027);
   const pend = pendentes();
   const abas = [['anos', 'Ano a ano'], ['preco', 'Preço e sobra'], ['itens', 'Por item'], ['cons', 'Consolidado'], ['fund', 'Fundamentos'], ['rel', 'Relatório']];
@@ -468,6 +486,8 @@ function viewResultado() {
     <h2 class="manchete">${manchete(t)}</h2>
   </section>
   ${pend ? `<p class="alerta">${pend} ${pend === 1 ? 'item ainda pede' : 'itens ainda pedem'} confirmação e ${pend === 1 ? 'foi calculado' : 'foram calculados'} pela regra geral. <button type="button" class="btn link" data-acao="ir" data-passo="2">Conferir agora</button></p>` : ''}
+  ${vendas().some(n => n.simples) ? '<p class="alerta">Há nota calculada dentro do Simples Nacional: nela o IBS e a CBS ficam dentro do DAS, pela tabela da LC 123 de cada ano, e o preço não muda. As reduções por produto não se aplicam dentro do DAS.</p>' : ''}
+  ${vendas().some(n => ehSimples(n) && !n.simples) ? '<p class="alerta">Há nota de emitente do Simples sem anexo e receita informados. Ela aparece sem tributo hoje e é simulada como se estivesse no regime regular. Informe os dados no cartão da nota.</p>' : ''}
   ${t.foraDoCalculo ? `<p class="alerta">${t.foraDoCalculo} ${t.foraDoCalculo === 1 ? 'item está' : 'itens estão'} em regime com alíquota própria e ${t.foraDoCalculo === 1 ? 'entra' : 'entram'} só como referência.</p>` : ''}
   <div class="folha tiles so-tela">
     <div class="tile"><span class="rotulo">Tributo na nota hoje</span><strong class="num">${R(t.hoje.tributo)}</strong><small>dentro dos ${R(t.hoje.valor)}</small></div>
@@ -491,7 +511,7 @@ function viewResultado() {
 
 // ---------- saída: resumo e CSV ----------
 function textoResumo() {
-  const t = calcularTudo(S.notas, base, P, S.modo, S.cenario);
+  const t = calcularTudo(vendas(), base, P, S.modo, S.cenario);
   const L = [];
   L.push(`NOTA A NOTA: resumo da análise (${S.modo === 'mesmaSobra' ? 'mesma sobra para a empresa' : 'mesmo preço da nota'})`);
   for (const n of S.notas) L.push(`- ${n.modelo}${n.numero ? ' nº ' + n.numero : ''}, ${n.emitente.nome} para ${n.destinatario.nome || 'destinatário não identificado'}: ${R(valorItens(n))}`);
@@ -582,6 +602,7 @@ $app.addEventListener('click', e => {
     if (iguais) avisar(`Decisão repetida em mais ${iguais} ${iguais === 1 ? 'item' : 'itens'} com o mesmo NCM.`);
   }
   else if (a === 'modo') { S.modo = el.dataset.modo; render(); }
+  else if (a === 'papel') { const n = S.notas.find(x => x.id === el.dataset.id); if (n) { n.papel = el.dataset.papel; render(); } }
   else if (a === 'dim') { S.dimCons = el.dataset.dim; render(); }
   else if (a === 'esquecer') { S.decisoes = {}; gravarLocal('decisoes', {}); render(); avisar('Decisões esquecidas. As notas já carregadas não mudam.'); }
   else if (a === 'aba') { S.aba = el.dataset.aba; render(); }
@@ -605,15 +626,15 @@ $app.addEventListener('change', e => {
   if (el.id === 'arquivos') { lerArquivos([...el.files]); return; }
   if (el.id === 'so-pendentes') { S.soPendentes = el.checked; render(); return; }
   if (el.id === 'ano-itens') { S.anoItens = +el.value; render(); return; }
-  if (el.id === 'pct-compras') { const v = lerNumero(el.value); S.pctCompras = v > 0 && v <= 100 ? v : 0; render(); return; }
   if (el.id === 'rel-escritorio') { S.escritorio = el.value.trim(); gravarLocal('escritorio', S.escritorio); render(); return; }
   if (el.id === 'rel-cliente') { S.cliente = el.value.trim(); render(); return; }
   if (el.dataset.acao === 'simples') {
     const n = S.notas.find(x => x.id === el.dataset.id);
     if (!n) return;
-    const g = c => lerNumero(document.getElementById(`sn-${c}-${n.id}`)?.value);
-    const efetiva = g('e'), parcela = g('p');
-    aplicarSimples(n, efetiva > 0 && efetiva < 40 ? efetiva : 0, parcela > 0 && parcela <= 100 ? parcela : 50);
+    const anexo = document.getElementById(`sn-a-${n.id}`)?.value, rbtTexto = document.getElementById(`sn-r-${n.id}`)?.value || '', rbt = lerNumero(rbtTexto);
+    n.snForm = { anexo, rbt: rbtTexto }; // guarda o que foi digitado enquanto falta o outro campo
+    if (anexo && rbt > P.simples.faixas.at(-1)) avisar('Receita acima do limite do Simples (R$ 4.800.000,00).');
+    aplicarSimples(n, P.simples, anexo, rbt);
     render(); return;
   }
   if (el.id === 'cen-cbs' || el.id === 'cen-ibs') {
@@ -652,8 +673,8 @@ $app.addEventListener('drop', e => { const z = e.target.closest('#soltar'); if (
 // ---------- início ----------
 (async () => {
   try {
-    const [tabela, regras, params, nbs] = await Promise.all(['dados/cclasstrib.json', 'dados/ncm-tratamentos.json', 'dados/parametros.json', 'dados/nbs-tratamentos.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })));
-    base = prepararBase(tabela, regras, nbs); P = params;
+    const [tabela, regras, params, nbs, simples] = await Promise.all(['dados/cclasstrib.json', 'dados/ncm-tratamentos.json', 'dados/parametros.json', 'dados/nbs-tratamentos.json', 'dados/simples.json'].map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })));
+    base = prepararBase(tabela, regras, nbs); P = params; P.simples = simples;
     document.getElementById('base-info').textContent = `Base: ${tabela.classes.length} classificações da tabela oficial (cClassTrib), versão ${tabela.versaoBase} de ${dataFmt(tabela.dataBase)}, dos dados abertos da Calculadora da Reforma Tributária (Receita Federal). NCM por tratamento: ${regras.fonte}, conferido em ${dataFmt(regras.conferidoEm)}.`;
     await carregarExemplo('exemplos/nfe-atacado-ficticia.xml');
   } catch (e) {

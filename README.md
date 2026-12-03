@@ -15,8 +15,8 @@ Feito para a Letícia. Roda inteiro no navegador: nenhuma nota sai do computador
 - **Sugestões em dois níveis.** Tratamentos que dependem do uso do produto (insumo agropecuário, Anexo IX) ficam recolhidos quando o item tem outro caminho mais provável.
 - **Decisões lembradas.** O que você confirma para um NCM ou serviço fica guardado no navegador e é reaplicado nas próximas notas. Dá para esquecer tudo na tela de conferência.
 - **Conferência do destaque.** Se a nota já traz IBS e CBS (grupo `IBSCBS`), o app confere se o cClassTrib bate com o NCM, se o CST corresponde e se base e valores fecham.
-- **Simples Nacional.** Para emitente do Simples, informe a alíquota efetiva do DAS e a parte dela que é tributo sobre consumo para estimar o embutido de hoje.
-- **Crédito das compras.** Na aba Preço e sobra, informe quanto do faturamento vai para compras com crédito e veja a estimativa de IBS/CBS a recolher.
+- **Simples Nacional pela tabela da lei.** Para emitente do Simples, informe o anexo e a receita bruta dos últimos 12 meses (RBT12). A alíquota efetiva e a parte de cada tributo saem dos Anexos I a V da LC 123, na redação dos Anexos XVIII a XXII da LC 214, que trazem a partilha de cada ano até 2033.
+- **Crédito pelas notas de compra.** Marque as notas de entrada como "Compra" e veja, na aba Preço e sobra, o IBS/CBS a recolher: débito das vendas menos crédito das compras, item a item.
 - **Consolidado.** Envie as notas de um período e veja o total por produto, cliente, tratamento ou nota.
 - **Relatório.** Página pronta para imprimir ou salvar em PDF, com o nome do escritório e do cliente.
 - **Serviços pela NBS.** Usa as listas de NBS da base oficial.
@@ -45,6 +45,7 @@ O app precisa ser aberto por um servidor web (os dados são carregados com `fetc
 | `dados/cclasstrib.json` | As 170 classificações tributárias (cClassTrib), com redução, crédito e artigo | Dados abertos da Calculadora da Reforma Tributária do Consumo, da Receita Federal (base V0074, de 26/11/2026) |
 | `dados/ncm-tratamentos.json` | NCM por tratamento: Anexos I, IV a IX, XII, XIII, XV e XVII, e arts. 133, 146 e 147 | LC 214/2025, texto consolidado com a LC 227/2026, conferido em 03/12/2026 |
 | `dados/nbs-tratamentos.json` | NBS aceitas pelas 6 classificações com lista fechada (educação, saúde, insumos agropecuários, cultura, soberania e segurança cibernética) | Dados abertos da Calculadora da Receita, consultados em 03/12/2026 |
+| `dados/simples.json` | Tabelas do Simples Nacional (alíquotas, parcela a deduzir e partilha por faixa) de 2026 a 2033 | Anexos XVIII a XXII da LC 214/2025, páginas do Senado Federal |
 | `dados/parametros.json` | Alíquotas e cronograma da transição | LC 214/2025, EC 132/2023 e alíquota de referência da CBS publicada na calculadora da Receita |
 
 Para atualizar a tabela oficial e a alíquota da CBS:
@@ -54,6 +55,24 @@ npm run atualizar-base
 ```
 
 São quatro requisições à API da Receita. Não rode em laço: o serviço bloqueia rajadas de consultas.
+
+## Conferido com a calculadora da Receita
+
+O motor foi comparado com a Calculadora da Reforma Tributária do Consumo (serviço oficial `regime-geral`), item a item e em centavos, para as três notas de exemplo e os oito anos: 120 comparações, nenhuma divergência (03/12/2026). As respostas oficiais ficam gravadas em `testes/receita-conferencia.json` e os testes automatizados refazem a comparação.
+
+```bash
+node scripts/conferir-com-receita.mjs minha-nota.xml   # confere qualquer XML
+```
+
+O arredondamento segue o da calculadora: CBS, IBS estadual e IBS municipal arredondados por item.
+
+Três coisas a saber:
+
+- **O app não chama a calculadora ao vivo.** O serviço da Receita não libera chamadas vindas de páginas da web (CORS), então a conferência é feita por este script, fora do navegador.
+- **De 2027 em diante a própria calculadora pede as alíquotas.** Ela exige que quem consulta informe CBS, IBS estadual e IBS municipal, porque cada ente fixa a sua. Para 2027 e 2028 os números são os oficiais de referência; de 2029 em diante não existe alíquota oficial de IBS, e o app usa o cenário informado na aba Fundamentos.
+- **Itens com Imposto Seletivo ficam fora da conferência**, porque a calculadora exige os dados do IS, que o app não calcula.
+
+As regras de NCM também foram testadas no validador oficial (`ncm-aplicavel`): um NCM por prefixo de cada regra e de cada exceção. O resultado está em `dados/ncm-tratamentos.json`, no campo `validacaoReceita`.
 
 ## Como a conta é feita
 
@@ -74,8 +93,8 @@ São quatro requisições à API da Receita. Não rode em laço: o serviço bloq
 - Os anexos de dispositivos médicos e de acessibilidade listam produtos específicos dentro de NCMs genéricos: o app só avisa que pode haver tratamento.
 - Fora do cálculo: Imposto Seletivo (o app só sinaliza o produto), IPI, ICMS-ST, regimes com alíquota própria (combustíveis, serviços financeiros, planos de saúde, imóveis...) e a apuração do Simples Nacional. Para emitente do Simples, a simulação mostra como ficaria no regime regular.
 - Serviços: na base oficial, só 6 classificações com redução têm lista fechada de NBS. As outras (profissões regulamentadas, hotelaria, transporte, imóveis...) aceitam qualquer NBS e dependem de quem presta o serviço, então o app as oferece na lista para escolha, sem sugerir sozinho. Para advocacia, contabilidade, engenharia, administração e economia há sugestão pelo código de tributação nacional.
-- Simples Nacional: a estimativa divide a parcela de consumo do DAS em cerca de 69% de ICMS ou ISS e 31% de PIS/Cofins, uma aproximação dos Anexos I e III.
-- Crédito das compras: a estimativa trata todas as compras como tributadas pela alíquota padrão.
+- Simples Nacional: o cálculo considera a empresa dentro do DAS em todos os anos, sem a opção pelo regime regular de IBS/CBS, e não trata receitas segregadas (substituição tributária, monofásicos, exportação) nem o fator R.
+- Crédito das compras: vale o que estiver nas notas de compra enviadas e na classificação conferida de cada item. Compra de fornecedor do Simples só entra com o anexo e a receita dele informados.
 - `npm run atualizar-base` não atualiza as listas de NBS nem as de NCM.
 - NFS-e fora do padrão nacional (layouts municipais antigos) não são lidas: use a nota digitada.
 

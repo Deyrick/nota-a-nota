@@ -172,22 +172,3 @@ export function notaManual({ emitente, destinatario, itens }) {
     itens: lista, avisos: [],
   };
 }
-
-// Simples Nacional: a nota não destaca os tributos, que são pagos no DAS.
-// Com a alíquota efetiva do DAS e a parcela dela que é tributo sobre consumo
-// (ICMS ou ISS, PIS e Cofins: perto de metade nos Anexos I e III), estimamos o embutido de hoje.
-// Passar efetiva = 0 desfaz a estimativa.
-export function aplicarSimples(nota, efetiva, parcelaConsumo = 50) {
-  nota.simples = efetiva > 0 ? { efetiva, parcelaConsumo } : null;
-  for (const it of nota.itens) {
-    it._orig ||= { icms: it.icms, iss: it.iss, pis: it.pis, cofins: it.cofins };
-    Object.assign(it, it._orig);
-    if (!(efetiva > 0)) continue;
-    const consumo = r2(it.valor * efetiva / 100 * parcelaConsumo / 100);
-    const dentro = r2(consumo * 0.69);            // ICMS (ou ISS): cerca de 69% da parcela de consumo
-    const pc = r2(consumo - dentro);
-    if (it.tipo === 'servico') it.iss = dentro; else it.icms = dentro;
-    it.pis = r2(pc * 0.18); it.cofins = r2(pc - it.pis);
-  }
-  return nota;
-}

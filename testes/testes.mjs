@@ -3,13 +3,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { lerNota, notaManual, aplicarSimples } from '../js/nota.js';
+import { lerNota, notaManual } from '../js/nota.js';
+import { aplicarSimples, partilha, aliquotaEfetiva, faixaDe } from '../js/simples.js';
 import { prepararBase, classificarNota, sugerir, seletivo, modoCalculo, conferirDestaque, chaveDecisao } from '../js/classificacao.js';
-import { aliquotasDoAno, calcularItem, calcularTudo, estimarRecolhimento, consolidar } from '../js/calculo.js';
+import { aliquotasDoAno, calcularItem, calcularTudo, apurar, consolidar } from '../js/calculo.js';
 
 const ler = f => readFileSync(new URL('../' + f, import.meta.url), 'utf8');
 const base = prepararBase(JSON.parse(ler('dados/cclasstrib.json')), JSON.parse(ler('dados/ncm-tratamentos.json')), JSON.parse(ler('dados/nbs-tratamentos.json')));
 const P = JSON.parse(ler('dados/parametros.json'));
+const SN = JSON.parse(ler('dados/simples.json'));
+P.simples = SN;
 const perto = (a, b, tol = 0.011) => assert.ok(Math.abs(a - b) <= tol, `${a} deveria ser ${b}`);
 
 test('lê a NF-e de exemplo: partes, itens e tributos', () => {
@@ -124,7 +127,7 @@ test('conta de um item, feita à mão', () => {
   const r27 = calcularItem(it, geral, P, 2027);
   perto(r27.base, 820); perto(r27.cbs, 91.84); perto(r27.ibs, 0.82); perto(r27.tributo, 180 + 92.66);
   const r30 = calcularItem(it, geral, P, 2030);
-  perto(r30.icmsIss, 144); perto(r30.base, 856); perto(r30.cbs, 96.728, 0.001); perto(r30.ibs, 856 * 0.0304, 0.001);
+  perto(r30.icmsIss, 144); perto(r30.base, 856); assert.equal(r30.cbs, 96.73); assert.equal(r30.ibs, 26.02);
   const r33 = calcularItem(it, geral, P, 2033);
   perto(r33.base, 1000); perto(r33.tributo, 265); perto(r33.total, 1265); perto(r33.credito, 265);
   // Mesma sobra (gross-up): a empresa mantém 744,15 e o tributo é cobrado por fora.
@@ -200,34 +203,6 @@ test('decisões lembradas por NCM e por serviço', () => {
   assert.ok(n.itens.every(i => i.confirmado));
 });
 
-test('Simples Nacional: estimativa do tributo de hoje e volta ao original', () => {
-  const n = notaManual({ itens: [{ descricao: 'Produto', ncm: '34025000', valor: 1000 }, { descricao: 'Serviço', tipo: 'servico', valor: 2000 }] });
-  aplicarSimples(n, 8, 50);
-  const [a, b] = n.itens;
-  perto(a.icms + a.pis + a.cofins, 40); perto(a.icms, 27.6); assert.equal(a.iss, 0);
-  perto(b.iss + b.pis + b.cofins, 80); assert.equal(b.icms, 0);
-  aplicarSimples(n, 10, 40); perto(a.icms + a.pis + a.cofins, 40);
-  aplicarSimples(n, 0);
-  assert.equal(a.icms + a.pis + a.cofins + b.iss, 0); assert.equal(n.simples, null);
-});
-
-test('crédito das compras e IBS/CBS a recolher', () => {
-  const n = classificarNota(base, notaManual({ itens: [{ descricao: 'X', ncm: '34025000', valor: 1000 }] }));
-  const t = calcularTudo([n], base, P);
-  const rec = estimarRecolhimento(t, 60);
-  const r33 = rec.at(-1);
-  perto(r33.debito, 265); perto(r33.compras, 600); perto(r33.creditoCompras, 159); perto(r33.aRecolher, 106);
-  assert.equal(rec[0].creditoCompras, 0); // 2026 é teste
-  perto(rec[1].aRecolher, 1000 * 0.113 * 0.4);
-  const tudo = estimarRecolhimento(t, 100).at(-1);
-  assert.equal(tudo.aRecolher, 0); assert.equal(tudo.saldoCredor, 0);
-  // Item com alíquota zero e compras tributadas: fica saldo credor.
-  const z = classificarNota(base, notaManual({ itens: [{ descricao: 'Arroz', ncm: '10063021', valor: 1000 }] }));
-  z.itens[0].classe = '200003';
-  const rz = estimarRecolhimento(calcularTudo([z], base, P), 50).at(-1);
-  assert.equal(rz.aRecolher, 0); perto(rz.saldoCredor, 132.5);
-});
-
 test('consolidado por produto, cliente e tratamento', () => {
   const a = classificarNota(base, lerNota(ler('exemplos/nfe-atacado-ficticia.xml')));
   const b = classificarNota(base, lerNota(ler('exemplos/nfe-supermercado-ficticia.xml')));
@@ -283,4 +258,119 @@ test('serviços: sugestão pela NBS da tabela oficial e pelo código nacional', 
   const adv = sugerir(base, { tipo: 'servico', nbs: '113011000', cTribNac: '171401' });
   assert.deepEqual(adv.map(x => x.classe), ['200052']);
   assert.deepEqual(sugerir(base, { tipo: 'servico', nbs: '999999999' }), []);
+});
+
+// ---------- sem aproximações ----------
+test('tabelas do Simples: toda linha de partilha soma 100%', () => {
+  for (const [k, a] of Object.entries(SN.anexos)) {
+    assert.deepEqual(Object.keys(a.periodos).sort(), ['2026', '2027', '2029', '2030', '2031', '2032', '2033']);
+    for (const [per, linhas] of Object.entries(a.periodos)) {
+      assert.equal(linhas.length, 6);
+      linhas.forEach((l, i) => perto(Object.values(l).reduce((x, y) => x + y, 0), 100, 0.011), `${k} ${per}`);
+      // O que era ICMS/ISS mais IBS não muda de 2029 a 2033; PIS/Cofins de 2026 vira a CBS de 2029.
+      if (+per >= 2029) linhas.slice(0, 5).forEach((l, i) => perto(l.DENTRO + l.IBS, a.periodos['2033'][i].IBS, 0.011));
+    }
+    a.periodos['2026'].forEach((l, i) => { assert.equal(l.PC, a.periodos['2029'][i].CBS); assert.equal(l.CBS + l.IBS, 0); });
+  }
+});
+
+test('Simples: alíquota efetiva e partilha conferidas à mão', () => {
+  assert.equal(faixaDe(SN, 180000), 0); assert.equal(faixaDe(SN, 180000.01), 1); assert.equal(faixaDe(SN, 4800000), 5);
+  assert.throws(() => faixaDe(SN, 4800000.01), /limite/);
+  // Anexo I, RBT12 de R$ 900 mil: 4ª faixa, (900.000 x 10,7% - 22.500) / 900.000 = 8,2%.
+  perto(aliquotaEfetiva(SN, 'I', 900000), 8.2, 1e-9);
+  let p = partilha(SN, 'I', 900000, 2026);
+  perto(p.dentro, 2.747, 1e-9); perto(p.pisCofins, 1.271, 1e-9); assert.equal(p.cbs + p.ibs, 0); assert.equal(p.faixa, 4);
+  p = partilha(SN, 'I', 900000, 2028);
+  perto(p.cbs, 8.2 * 0.1533, 1e-9); perto(p.ibs, 8.2 * 0.0017, 1e-9); perto(p.dentro, 2.747, 1e-9);
+  p = partilha(SN, 'I', 900000, 2031);
+  perto(p.dentro, 8.2 * 0.2345, 1e-9); perto(p.ibs, 8.2 * 0.1005, 1e-9); perto(p.cbs, 1.271, 1e-9);
+  p = partilha(SN, 'I', 900000, 2033);
+  assert.equal(p.dentro, 0); perto(p.ibs, 2.747, 1e-9); perto(p.cbs, 1.271, 1e-9);
+  // 6ª faixa: a alíquota nominal muda só em 2027 e 2028 (18,9% no Anexo I).
+  perto(aliquotaEfetiva(SN, 'I', 4000000, 2026), 9.55, 1e-9); perto(aliquotaEfetiva(SN, 'I', 4000000, 2027), 9.45, 1e-9); perto(aliquotaEfetiva(SN, 'I', 4000000, 2029), 9.55, 1e-9);
+  assert.equal(partilha(SN, 'I', 4000000, 2033).ibs, 0); // ICMS/IBS fora do DAS acima do sublimite
+  // Anexo II tem IPI na partilha.
+  perto(partilha(SN, 'II', 100000, 2030).ipi, 4.5 * 0.075, 1e-9);
+});
+
+test('Simples: teto de 5% do ISS na 5ª faixa dos Anexos III e IV', () => {
+  // Anexo III, RBT12 de R$ 3,5 milhões: (3.500.000 x 21% - 125.640) / 3.500.000 = 17,4103%.
+  const ef = (3500000 * 0.21 - 125640) / 3500000 * 100;
+  let p = partilha(SN, 'III', 3500000, 2026);
+  assert.equal(p.teto, true); perto(p.efetiva, ef, 1e-9); assert.equal(p.dentro, 5); perto(p.pisCofins, (ef - 5) * 0.2346, 1e-9);
+  p = partilha(SN, 'III', 3500000, 2027);
+  assert.equal(p.dentro, 5); perto(p.cbs, (ef - 5) * 0.232, 1e-9); perto(p.ibs, (ef - 5) * 0.0026, 1e-9);
+  p = partilha(SN, 'III', 3500000, 2030);
+  assert.equal(p.dentro, 4); assert.equal(p.ibs, 1); perto(p.cbs, (ef - 5) * 0.2346, 1e-9);
+  p = partilha(SN, 'III', 3500000, 2033);
+  assert.equal(p.teto, false); perto(p.ibs, ef * 0.335, 1e-9);
+  // Abaixo do limite (14,92537%) vale a tabela normal.
+  p = partilha(SN, 'III', 2000000, 2026);
+  assert.equal(p.teto, false); perto(p.dentro, p.efetiva * 0.335, 1e-9);
+  // Anexo IV: limite de 12,5%.
+  const e4 = (3000000 * 0.22 - 183780) / 3000000 * 100;
+  p = partilha(SN, 'IV', 3000000, 2032);
+  assert.equal(p.teto, true); assert.equal(p.dentro, 3); assert.equal(p.ibs, 2); perto(p.cbs, (e4 - 5) * 0.3667, 1e-9);
+});
+
+test('nota de emitente do Simples: tudo dentro do DAS, preço igual, crédito = IBS + CBS pagos', () => {
+  const n = classificarNota(base, notaManual({ itens: [{ descricao: 'Produto', ncm: '10063021', valor: 1000 }] }));
+  n.itens[0].classe = '200003'; // a redução por produto não se aplica dentro do DAS
+  aplicarSimples(n, SN, 'I', 900000);
+  assert.equal(n.itens[0].icms, 27.47); assert.equal(n.itens[0].pis + n.itens[0].cofins, 12.71);
+  const t = calcularTudo([n], base, P);
+  perto(t.hoje.tributo, 40.18);
+  for (const a of t.anos) { perto(a.tributo, 40.18, 0.02); assert.equal(a.total, 1000); assert.equal(a.preco, 1000); }
+  const a27 = t.anos[1], a33 = t.anos.at(-1);
+  perto(a27.cbs, 12.57); perto(a27.ibs, 0.14); perto(a27.icmsIss, 27.47); perto(a27.credito, 12.71);
+  perto(a33.cbs, 12.71); perto(a33.ibs, 27.47); assert.equal(a33.icmsIss, 0); perto(a33.credito, 40.18);
+  // Desfazer volta ao que a nota trazia.
+  aplicarSimples(n, SN, '', 0);
+  assert.equal(n.simples, null); assert.equal(n.itens[0].icms + n.itens[0].cofins, 0);
+  assert.equal(calcularTudo([n], base, P).anos.at(-1).novos, 0); // volta ao regime regular: alíquota zero
+});
+
+test('arredondamento por item igual ao da calculadora da Receita', () => {
+  // Base de R$ 333,33 em 2027: CBS 11,2% = 37,33; IBS estadual e municipal de 0,05% cada = 0,17 + 0,17.
+  const r = calcularItem({ valor: 333.33, icms: 0, iss: 0, pis: 0, cofins: 0 }, base.classes.get('000001'), P, 2027);
+  assert.equal(r.cbs, 37.33); assert.equal(r.ibsUf, 0.17); assert.equal(r.ibsMun, 0.17); assert.equal(r.ibs, 0.34);
+  const r26 = calcularItem({ valor: 333.33, icms: 0, iss: 0, pis: 0, cofins: 0 }, base.classes.get('000001'), P, 2026);
+  assert.equal(r26.cbs, 3); assert.equal(r26.ibsUf, 0.33); assert.equal(r26.ibsMun, 0);
+});
+
+test('IBS/CBS a recolher: débito das vendas menos crédito das notas de compra', () => {
+  const venda = classificarNota(base, notaManual({ itens: [{ descricao: 'Detergente', ncm: '34025000', valor: 1000 }] }));
+  const compra = classificarNota(base, notaManual({ itens: [{ descricao: 'Insumo', ncm: '34025000', valor: 600 }, { descricao: 'Arroz', ncm: '10063021', valor: 200 }] }));
+  compra.itens[1].classe = '200003'; // alíquota zero: não gera crédito
+  const rec = apurar(calcularTudo([venda], base, P), calcularTudo([compra], base, P));
+  assert.equal(rec[0].debito + rec[0].credito, 0); // 2026 é teste
+  const r33 = rec.at(-1);
+  assert.equal(r33.debito, 265); assert.equal(r33.credito, 159); assert.equal(r33.aRecolher, 106); assert.equal(r33.saldoCredor, 0);
+  assert.equal(rec[1].aRecolher, 45.2); // 2027: (1000 - 600) x 11,3%
+  // Mais compra do que venda: saldo credor.
+  const inv = apurar(calcularTudo([compra], base, P), calcularTudo([venda], base, P)).at(-1);
+  assert.equal(inv.aRecolher, 0); assert.equal(inv.saldoCredor, 106);
+  // Compra de fornecedor do Simples: o crédito é só o IBS e a CBS pagos no DAS dele.
+  const cs = classificarNota(base, notaManual({ itens: [{ descricao: 'Insumo', ncm: '34025000', valor: 600 }] }));
+  aplicarSimples(cs, SN, 'I', 900000);
+  perto(apurar(calcularTudo([venda], base, P), calcularTudo([cs], base, P)).at(-1).credito, 600 * 0.082 * 0.49, 0.011);
+});
+
+test('motor confere com as respostas gravadas da calculadora oficial da Receita', () => {
+  // Arquivo gerado por: node scripts/conferir-com-receita.mjs --gravar
+  const reg = JSON.parse(ler('testes/receita-conferencia.json'));
+  let n = 0;
+  for (const caso of reg.casos) for (const it of caso.itens) {
+    const r = calcularItem({ valor: it.valor, icms: it.icms, iss: it.iss, pis: it.pis, cofins: it.cofins }, base.classes.get(it.classe), P, caso.ano);
+    assert.equal(r.cbs, it.receita.cbs, `${caso.nota} ${caso.ano} item ${it.n} CBS`);
+    assert.equal(r.ibs, it.receita.ibs, `${caso.nota} ${caso.ano} item ${it.n} IBS`);
+    assert.equal(r.base, it.receita.base, `${caso.nota} ${caso.ano} item ${it.n} base`);
+    n++;
+  }
+  assert.ok(n >= 100, 'poucos casos gravados');
+  for (const b of reg.bases) {
+    const esperado = Math.round((b.valor - b.icms - b.pis - b.cofins) * 100) / 100;
+    assert.equal(b.receita, esperado);
+  }
 });

@@ -343,10 +343,9 @@
     "0710"
    ],
    "exceto": [
-    "07095",
-    "07108000"
+    "07095"
    ],
-   "condicao": "Exceto cogumelos e trufas."
+   "condicao": "Exceto cogumelos e trufas. O código 0710.80.00 abriga também outros hortícolas congelados: confira o produto."
   },
   {
    "anexo": "XV",
@@ -1324,5 +1323,12 @@
    "servico": "Saúde humana",
    "condicao": "Redução de 60% só para os serviços de saúde do Anexo III (pela NBS)."
   }
- ]
+ ],
+ "validacaoReceita": {
+  "data": "2026-12-03",
+  "verificacoes": 346,
+  "servico": "dados-abertos/classificacoes-tributarias/ncm-aplicavel",
+  "resultado": "339 confirmadas; 6 recusadas pela Receita por ressalva que o app já aplica (produto do Anexo VII que está nos Anexos I ou XV); 1 corrigida (0710.80.00 no Anexo XV)",
+  "observacao": "Foi testado um NCM por prefixo de cada regra e de cada exceção, não todos os NCM de cada prefixo."
+ }
 }
